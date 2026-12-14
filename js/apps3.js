@@ -559,14 +559,17 @@ IMPL.dice = function(host){
     d1.classList.add('rolling'); d2.classList.add('rolling');
     let n = 0;
     const iv = setInterval(() => {
+      if(!host.isConnected || !host.querySelector('#dSum')){ clearInterval(iv); return; }
       d1.textContent = F[Math.floor(Math.random() * 6)];
       d2.textContent = F[Math.floor(Math.random() * 6)];
       if(++n > 7){
         clearInterval(iv);
         d1.classList.remove('rolling'); d2.classList.remove('rolling');
         const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
+        if(!host.isConnected) return;
         d1.textContent = F[a - 1]; d2.textContent = F[b - 1];
-        host.querySelector('#dSum').textContent = 'المجموع ' + (a + b);
+        const sum = host.querySelector('#dSum');
+        if(sum) sum.textContent = 'المجموع ' + (a + b);
         window.OS.tick(700);
       }
     }, 70);
