@@ -1,4 +1,4 @@
-/* NOVA 4 - depth pack: real terminal, real filesystem, smarter search, richer widgets, lock security */
+/* NOVA 5 - depth pack: real terminal, real filesystem, smarter search, richer widgets, lock security */
 (function(){
 'use strict';
 const OS = window.OS, NOVA = window.NOVA, esc = window.escapeHTML, el = window.el;
@@ -33,12 +33,12 @@ const FSK = 'nova.fs.v4';
 const FS_SEED = {
   '/': {t:'d', m:Date.now()},
   '/Documents': {t:'d', m:Date.now()},
-  '/Documents/readme.txt': {t:'f', m:Date.now(), c:'NOVA 4.0\n\nده نظام تشغيل كامل شغال جوه تاب المتصفح.\nكل ملف هنا حقيقي: تكتبه من Terminal وتلاقيه في Files.\n\nجرّب:\n  echo "hello" > /Documents/hi.txt\n  ls /Documents\n  cat /Documents/hi.txt\n'},
+  '/Documents/readme.txt': {t:'f', m:Date.now(), c:'NOVA 5.0\n\nده نظام تشغيل كامل شغال جوه تاب المتصفح.\nكل ملف هنا حقيقي: تكتبه من Terminal وتلاقيه في Files.\n\nجرّب:\n  echo "hello" > /Documents/hi.txt\n  ls /Documents\n  cat /Documents/hi.txt\n'},
   '/Documents/ideas.txt': {t:'f', m:Date.now() - 864e5, c:'أفكار NOVA\n- Terminal بيحكم النظام\n- Files بملفات حقيقية\n- بحث بيلاقي المحتوى مش الأسماء بس\n'},
   '/Downloads': {t:'d', m:Date.now()},
   '/Pictures': {t:'d', m:Date.now()},
   '/System': {t:'d', m:Date.now()},
-  '/System/version.txt': {t:'f', m:Date.now(), c:'NOVA 4.0 (build 4.0.1)\nkernel: nova-web 4.0\nshell: nsh 4.0\n'}
+  '/System/version.txt': {t:'f', m:Date.now(), c:'NOVA 5.0 (build 5.0.1)\nkernel: nova-web 5.0\nshell: nsh 5.0\n'}
 };
 let FS = null;
 function fsLoad(){
@@ -162,7 +162,7 @@ function termExec(raw){
   const rest = () => args.filter(a => a.charAt(0) !== '-').join(' ');
   switch(cmd){
     case 'help': case '?':
-      p('NOVA shell (nsh 4.0) - أوامر متاحة:', 'key');
+      p('NOVA shell (nsh 5.0) - أوامر متاحة:', 'key');
       p('  ls [path]           اطبع محتويات مجلد');
       p('  cd <path>           غيّر المجلد الحالي');
       p('  pwd                 المسار الحالي');
@@ -296,7 +296,7 @@ function termExec(raw){
     }
     case 'whoami': p('nova'); break;
     case 'date': { const d = OS.now(); p(d.toString()); break; }
-    case 'uname': p(flag('-a') ? 'NOVA 4.0 nova-web arm64 iPhone Safari/' + (navigator.userAgent.match(/Version\/([\d.]+)/) || [,'?'])[1] : 'NOVA'); break;
+    case 'uname': p(flag('-a') ? 'NOVA 5.0 nova-web arm64 iPhone Safari/' + (navigator.userAgent.match(/Version\/([\d.]+)/) || [,'?'])[1] : 'NOVA'); break;
     case 'uptime': {
       const s = Math.round(performance.now() / 1000);
       p('up ' + Math.floor(s / 60) + 'm ' + (s % 60) + 's, ' + (navigator.hardwareConcurrency || 4) + ' cores, load ' + (s % 7) / 10, 'dim');
@@ -320,7 +320,7 @@ function termExec(raw){
     }
     case 'sysinfo': {
       const b = window.LIVE.batt, w = window.LIVE.wx;
-      p('NOVA 4.0 · nsh 4.0', 'key');
+      p('NOVA 5.0 · nsh 5.0', 'key');
       p('screen   ' + screen.width + '×' + screen.height + ' @' + (window.devicePixelRatio || 1) + 'x');
       p('viewport ' + innerWidth + '×' + innerHeight);
       p('lang     ' + (navigator.language || '-'));
@@ -334,8 +334,8 @@ function termExec(raw){
     case 'neofetch': {
       p('        ▄▄▄▄▄▄        nova@iphone', 'key');
       p('     ▄█████████▄     -----------', 'key');
-      p('   ▄████▀   ▀████▄   OS: NOVA 4.0', 'key');
-      p('  ████▀  ▄▄▄  ▀████  Shell: nsh 4.0', 'key');
+      p('   ▄████▀   ▀████▄   OS: NOVA 5.0', 'key');
+      p('  ████▀  ▄▄▄  ▀████  Shell: nsh 5.0', 'key');
       p('  ███   █████   ███  Apps: ' + termApps().length, 'key');
       p('   ▀██▄  ▀▀▀  ▄██▀   Files: ' + Object.keys(fsLoad()).length, 'key');
       p('     ▀█████████▀     Uptime: ' + Math.round(performance.now() / 1000) + 's', 'key');
@@ -407,7 +407,7 @@ IMPL.terminal = function(host){
     syncPrompt();
   };
   const welcome = () => {
-    print([['key','NOVA shell - nsh 4.0'], ['dim','اكتب help تشوف الأوامر. كل حاجة هنا حقيقية: الملفات بتتحفظ في الجهاز.'], ['','']]);
+    print([['key','NOVA shell - nsh 5.0'], ['dim','اكتب help تشوف الأوامر. كل حاجة هنا حقيقية: الملفات بتتحفظ في الجهاز.'], ['','']]);
   };
   welcome();
   inp.addEventListener('keydown', e => {
@@ -558,12 +558,12 @@ function v4Results(term){
   }
   if(!t) groups.push({head:'مقترح', items:[
     {ico:{g1:'#3a3d46', g2:'#101116', icon:'terminal'}, title:'Terminal', sub:'تحكم كامل في النظام بالأوامر', tag:'فتح', run:() => OS.openApp('terminal', null)},
-    {ico:{g1:'#2f9bff', g2:'#5e5ce6', icon:'store'}, title:'اللي جديد في NOVA 4', sub:'Terminal · Files حقيقي · بحث أذكى', tag:'شوف', run:whatsNew}
+    {ico:{g1:'#2f9bff', g2:'#5e5ce6', icon:'store'}, title:'اللي جديد في NOVA 5', sub:'Terminal · Files حقيقي · بحث أذكى', tag:'شوف', run:whatsNew}
   ]});
   return groups;
 }
 function whatsNew(){
-  OS.sheet('<div class="v4-sheet"><h3>NOVA 4.0</h3><p>اللي اتضاف فوق نسخة 3:</p>' +
+  OS.sheet('<div class="v4-sheet"><h3>NOVA 5.0</h3><p>اللي اتضاف فوق نسخة 3:</p>' +
     '<div class="list" style="margin:0 0 10px">' +
     '<div class="row"><div class="row__ico" style="--g1:#3a3d46"><svg viewBox="0 0 24 24"><path d="M5.6 11.4l3.1 2.6-3.1 2.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M11.4 16.6h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div><div class="row__label">Terminal بيشغّل النظام فعلاً</div></div>' +
     '<div class="row"><div class="row__ico" style="--g1:#0a7cff"><svg viewBox="0 0 24 24"><path d="M2.4 7.2a2.4 2.4 0 012.4-2.4h3.8l2.1 2.5h8.5a2.4 2.4 0 012.4 2.4v8.7a2.4 2.4 0 01-2.4 2.4H4.8a2.4 2.4 0 01-2.4-2.4z"/></svg></div><div class="row__label">Files بنظام ملفات حقيقي</div></div>' +
@@ -688,7 +688,7 @@ function injectCC(){
     '<button class="cc-tile" data-v4cc="dark" title="Dark Mode"><svg viewBox="0 0 24 24"><path d="M12.6 2.2A9.8 9.8 0 0021.8 14 10 10 0 1112.6 2.2z"/></svg><span>Dark</span></button>' +
     '<button class="cc-tile" data-v4cc="focus" title="Focus"><svg viewBox="0 0 24 24"><path d="M12 2.6a4.6 4.6 0 014.6 4.6v4.4a4.6 4.6 0 11-9.2 0V7.2A4.6 4.6 0 0112 2.6z"/><path d="M6.4 11.6a5.6 5.6 0 0011.2 0M12 17.2v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Focus</span></button>' +
     '<button class="cc-tile" data-v4cc="power" title="Low Power"><svg viewBox="0 0 24 24"><path d="M12 2.2a9.8 9.8 0 100 19.6 9.8 9.8 0 000-19.6zm1 4.4l-5 7.2h3.4l-.6 4.6 5-7.4h-3.4z"/></svg><span>Low Power</span></button>' +
-    '<button class="cc-tile" data-v4cc="nova" title="NOVA 4"><svg viewBox="0 0 24 24"><path d="M5.4 19V5l13.2 14V5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>NOVA 4</span></button>' +
+    '<button class="cc-tile" data-v4cc="nova" title="NOVA 5"><svg viewBox="0 0 24 24"><path d="M5.4 19V5l13.2 14V5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>NOVA 5</span></button>' +
     '</div>');
   grid.appendChild(block);
   const sync = () => {
@@ -788,7 +788,7 @@ function passGate(){
   if(q.get('v4autopass')) setTimeout(() => { String(V.pass).split('').forEach((d, i) => setTimeout(() => press(d), i * 60)); }, 300);
 }
 
-/* ============ Settings: NOVA 4 section ============ */
+/* ============ Settings: NOVA 5 section ============ */
 function v4SettingsHTML(){
   const CHEV = '<svg class="row__chev" viewBox="0 0 8 13"><path d="M1.4 1l5 5.5-5 5.5"/></svg>';
   const ico = p => '<svg viewBox="0 0 24 24">' + p + '</svg>';
@@ -797,7 +797,7 @@ function v4SettingsHTML(){
   const L = ico('<path d="M12 2.4a4.6 4.6 0 014.6 4.6v2.6h1.1A1.7 1.7 0 0119.4 11.3v8.1A1.7 1.7 0 0117.7 21.1H6.3a1.7 1.7 0 01-1.7-1.7v-8.1A1.7 1.7 0 016.3 9.6h1.1V7A4.6 4.6 0 0112 2.4z"/>');
   const C = ico('<circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 7.4V12l3.2 2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>');
   const S = ico('<path d="M4 6.6h16M4 12h16M4 17.4h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>');
-  return '<div class="listhead">NOVA 4</div><div class="list list--grouped">' +
+  return '<div class="listhead">NOVA 5</div><div class="list list--grouped">' +
     '<div class="row row--tap" data-v4open="new"><div class="row__ico" style="--g1:#2f9bff">' + N + '</div>' +
     '<div class="row__label">اللي جديد في 4.0</div><div class="row__val">v4</div>' + CHEV + '</div>' +
     '<div class="row row--tap" data-v4open="term"><div class="row__ico" style="--g1:#3a3d46">' + T + '</div>' +
@@ -842,7 +842,7 @@ function wireV4Settings(host){
     else if(k === 'sys'){
       const b = window.LIVE.batt, w = window.LIVE.wx;
       OS.sheet('<div class="v4-sheet"><h3>معلومات النظام</h3>' +
-        '<div class="v4-kv"><span>النظام</span><b>NOVA 4.0 · nsh 4.0</b></div>' +
+        '<div class="v4-kv"><span>النظام</span><b>NOVA 5.0 · nsh 5.0</b></div>' +
         '<div class="v4-kv"><span>الشاشة</span><b>' + screen.width + '×' + screen.height + ' @' + (window.devicePixelRatio || 1) + 'x</b></div>' +
         '<div class="v4-kv"><span>النافذة</span><b>' + innerWidth + '×' + innerHeight + '</b></div>' +
         '<div class="v4-kv"><span>اللغة</span><b>' + esc(navigator.language || '-') + '</b></div>' +
@@ -863,7 +863,7 @@ function wireV4Settings(host){
     orig(host, app);
     const body = host.querySelector('.app__body');
     if(!body) return;
-    body.innerHTML = body.innerHTML.replace(/NOVA 3\.0/g, 'NOVA 4.0').replace(/NOVA 3/g, 'NOVA 4');
+    body.innerHTML = body.innerHTML.replace(/NOVA 3\.0/g, 'NOVA 5.0').replace(/NOVA 3/g, 'NOVA 5');
     body.insertAdjacentHTML('beforeend', v4SettingsHTML());
     wireV4Settings(host);
   };
@@ -872,7 +872,7 @@ function wireV4Settings(host){
 /* ============ boot + init ============ */
 (function boot(){
   const sub = document.querySelector('.boot__sub');
-  if(sub) sub.textContent = 'الإصدار 4.0';
+  if(sub) sub.textContent = 'الإصدار 5.0';
   const logo = document.querySelector('.boot__logo');
   if(logo) logo.textContent = 'NOVA';
 })();
@@ -895,7 +895,7 @@ setTimeout(() => { if($('v4WxCity')) paintV4Widgets(); }, 1200);
 setTimeout(passGate, 520);
 if(!V.welcome){
   V.welcome = true; saveV();
-  setTimeout(() => OS.notify({appId:'terminal', app:'NOVA 4', title:'4.0 نزل', body:'Terminal بيحكم النظام، ملفات حقيقية، وبحث بيلاقي المحتوى. اسحب للصفحة التانية.'}), 2400);
+  setTimeout(() => OS.notify({appId:'terminal', app:'NOVA 5', title:'5.0 نزل', body:'Terminal بيحكم النظام، ملفات حقيقية، وبحث بيلاقي المحتوى. اسحب للصفحة التانية.'}), 2400);
 }
 if(q.get('app') === 'terminal' || q.get('v4') === '1'){ /* deep link support */ }
 })();
