@@ -775,6 +775,12 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     };
   })();
 
+  PAIRS.push(
+    ['مفيش أحداث', 'No events'],
+    ['يوم فاضي. استمتع.', 'An empty day. Enjoy it.'],
+    ['أحداث النهاردة', "Today's events"],
+    ['مفيش أحداث النهاردة', 'No events today']
+  );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
