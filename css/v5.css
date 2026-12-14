@@ -44,3 +44,9 @@ body.theme-dark .v5-w__card{background:rgba(255,255,255,.1);}
 .v5-new__row:last-of-type{border-bottom:0;}
 .v5-new__row b{font-size:13px;font-weight:700;color:var(--ink);}
 .v5-new__row span{font-size:12px;line-height:1.65;color:var(--ink2);unicode-bidi:plaintext;}
+
+/* keep the page-two widgets readable on a bright photo wallpaper */
+.v4-w__mini{background:rgba(18,20,26,.42);}
+.v4-w__mini h4,.v4-w__mini b,.v4-w__mini span{color:#fff;}
+.v5-w__card{background:rgba(18,20,26,.42);}
+body.theme-dark .v4-w__mini{background:rgba(18,20,26,.5);}
