@@ -563,8 +563,8 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['على مدار الساعة', 'Hourly'],
     ['٧ أيام', '7 days'],
     ['اليوم', 'Today'],
-    ['الثلاثاء', 'Tuesday'], ['الأربعاء', 'Wednesday'], ['الخميس', 'Thursday'],
-    ['الجمعة', 'Friday'], ['السبت', 'Saturday'], ['الأحد', 'Sunday'],
+    ['الثلاثاء', 'Tue'], ['الأربعاء', 'Wed'], ['الخميس', 'Thu'],
+    ['الجمعة', 'Fri'], ['السبت', 'Sat'], ['الأحد', 'Sun'], ['الاثنين', 'Mon'],
     ['الشروق', 'Sunrise'], ['الغروب', 'Sunset'],
     ['الإحساس', 'Feels like'], ['الريح', 'Wind'], ['كم/س', 'km/h'], ['شمال غرب', 'Northwest'],
     ['جودة الهواء', 'Air quality'],
@@ -1354,7 +1354,7 @@ function start(){
 (function wxLayout(){
   const st = document.createElement('style');
   st.textContent = '.wx__day b{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    'body.v6-lang-en .wx__day b{font-size:11.5px;letter-spacing:-.1px}' +
+    'body.v6-lang-en .wx__day b{font-size:12px;letter-spacing:0}' +
     '.wx__day{column-gap:6px}';
   document.head.appendChild(st);
 })();
