@@ -169,3 +169,7 @@ body.v4-lowpower .appview{transition-duration:.18s;}
 .v4-sheet .fl__acts button{background:rgba(255,255,255,.12);color:#fff;}
 .v4-sheet .fl__acts button.is-danger{background:rgba(255,69,58,.22);color:#ff8a80;}
 .v4-sheet .v4-done[style*="var(--fill)"]{background:rgba(255,255,255,.14) !important;color:#fff !important;}
+
+/* keep the app layer from being scrolled by the on-screen keyboard */
+.appview__inner{overflow:hidden;}
+.term,.term__out{overscroll-behavior:contain;}
