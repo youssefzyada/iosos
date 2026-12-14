@@ -7,6 +7,17 @@ const MEMO_KEY = 'nova.v6.memos';
 const V = OS.lsGet('nova.v6.state', {}) || {};
 const saveV = () => OS.lsSet('nova.v6.state', V);
 
+/* ============ 0. only v6 announces itself ============ */
+(function(){
+  try{
+    const orig = OS.notify;
+    OS.notify = function(o){
+      if(o && /NOVA\s*5/.test(String(o.app || '')) && /5\.0/.test(String(o.title || ''))) return;
+      return orig.apply(OS, arguments);
+    };
+  }catch(e){}
+})();
+
 /* ============ 1. Voice Memos ============ */
 function memos(){ const m = OS.lsGet(MEMO_KEY, []); return Array.isArray(m) ? m : []; }
 function saveMemos(m){ return OS.lsSet(MEMO_KEY, m); }
