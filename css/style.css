@@ -3,9 +3,10 @@
 @font-face{font-family:'Inter';src:url('../assets/inter-ext.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
 
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{height:100%;}
+html{height:100vh;height:100dvh;}
 body{
-  margin:0;overflow:hidden;
+  height:100vh;height:100dvh;
+  margin:0;overflow:hidden;overscroll-behavior:none;
   font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Noto Sans Arabic',system-ui,sans-serif;
   background:#0b0b0d;
   color:#000;
@@ -47,8 +48,8 @@ body.theme-dark{
 }
 
 /* ---------- stage + device ---------- */
-.stage{height:100%;display:flex;align-items:center;justify-content:center;}
-.device{position:relative;width:var(--sw);height:var(--sh);}
+.stage{height:100%;min-height:0;display:flex;align-items:center;justify-content:center;}
+.device{position:relative;width:var(--sw);height:var(--sh);flex:0 0 auto;}
 .screen{
   position:relative;width:100%;height:100%;overflow:hidden;
   background:#000;isolation:isolate;
@@ -67,9 +68,6 @@ body.theme-dark{
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
   }
   .stage{background:radial-gradient(1200px 700px at 50% 0%,#1a1c24,#08080a 70%);}
-}
-@media (max-width:519px){
-  .stage{background:#000;}
 }
 
 /* ---------- wallpaper ---------- */
@@ -538,3 +536,44 @@ body.is-locked .homeindicator{opacity:.55;}
 
 body.cc-open .home{filter:blur(6px) brightness(.8);transform:scale(1.015);}
 body.cc-open .lock{filter:blur(6px) brightness(.8);}
+
+/* ---------- phone / short viewport: the OS itself is the whole screen ---------- */
+/* Fills exactly the visible area (100dvh), no device frame, nothing clipped. */
+@media (max-width:519px),(max-height:699px){
+  :root{
+    --safe-top:max(clamp(38px,6.4vh,54px),env(safe-area-inset-top,0px));
+    --safe-bottom:clamp(16px,3.6vh,34px);
+    --icon:clamp(44px,min(16.2vw,8vh),64px);
+  }
+  .stage{background:#000;padding:0;}
+  .device{width:100%;height:100%;padding:0;border-radius:0;background:none;box-shadow:none;}
+  .screen{border-radius:0;box-shadow:none;}
+  .home__widgets{flex:0 0 auto;height:clamp(120px,20vh,172px);}
+  .home__grid{flex:1 1 auto;min-height:0;row-gap:clamp(8px,2.4vh,22px);padding:clamp(8px,1.8vh,16px) 12px 0;}
+  .appicon__img{width:var(--icon);height:var(--icon);border-radius:calc(var(--icon)*.235);}
+  .appicon__img svg{width:calc(var(--icon)*.6);height:calc(var(--icon)*.6);}
+  .appicon__label{font-size:clamp(10px,1.45vh,12px);}
+  .pager{flex:0 0 auto;padding:clamp(6px,1.2vh,14px) 0 clamp(4px,.9vh,8px);}
+  .dock{flex:0 0 auto;margin:0 10px calc(12px + env(safe-area-inset-bottom,0px));padding:clamp(6px,1.2vh,10px) 6px;}
+  .homeindicator{bottom:calc(8px + env(safe-area-inset-bottom,0px));}
+  .lock{padding:calc(var(--safe-top) + 6px) 22px calc(var(--safe-bottom) + 4px + env(safe-area-inset-bottom,0px));}
+  .lock__top{padding-top:clamp(8px,3vh,26px);}
+  .lock__time{font-size:clamp(56px,10vh,84px);}
+  .lock__widgets{margin-top:clamp(10px,2.4vh,22px);}
+  .lock__notifs{margin-top:clamp(8px,2vh,16px);}
+  .cc{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));}
+  .cc__sliders{height:clamp(110px,17vh,150px);}
+}
+/* short but wide window: keep a single centred phone panel instead of stretching it */
+@media (min-width:520px) and (max-height:699px){
+  .stage{padding:0 16px;}
+  .device{width:min(460px,100%);}
+}
+
+/* very short viewport (landscape phone): keep every row reachable instead of overlapping */
+@media (max-height:559px){
+  .home__widgets{height:clamp(88px,24vh,120px);}
+  .home__grid{overflow-y:auto;align-content:start;-webkit-overflow-scrolling:touch;}
+  .lock{overflow-y:auto;}
+  .cc{max-height:100%;overflow-y:auto;}
+}
