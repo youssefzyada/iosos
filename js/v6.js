@@ -1148,6 +1148,20 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     render();
   };
 
+  /* deleting a storage file: one delegated path so it always lands */
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-del]') : null;
+    if(!b) return;
+    const k = b.dataset.del;
+    if(!k) return;
+    e.preventDefault(); e.stopPropagation();
+    try{ localStorage.removeItem(k); }catch(err){}
+    try{ OS.closeSheet(); }catch(err){}
+    OS.toast(T('اتمسح الملف', 'File deleted'));
+    try{ OS.closeApp(); }catch(err){}
+    setTimeout(() => { try{ OS.openApp('files', null); }catch(err){} }, 140);
+  }, true);
+
   const RK = 'nova.v7.reminders';
   const readR = () => { const v = OS.lsGet(RK, []); return Array.isArray(v) ? v : []; };
   const saveR = v => OS.lsSet(RK, v);
