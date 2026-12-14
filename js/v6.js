@@ -1114,9 +1114,10 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     function render(){
       const items = allKeys();
       const total = items.reduce((n, x) => n + x.bytes, 0);
-      const rows = items.map(f => '<button class="file-row" data-k="' + esc(f.key) + '">' +
+      const rows = items.map(f => '<div class="file-row" data-k="' + esc(f.key) + '">' +
         '<span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z"/></svg></span>' +
-        '<span><b>' + esc(label(f.key)) + '</b><span dir="ltr">' + esc(f.key) + '</span></span><em>' + fmt(f.bytes) + '</em></button>').join('');
+        '<span class="file-row__t"><b>' + esc(label(f.key)) + '</b><span dir="ltr">' + esc(f.key) + '</span></span><em>' + fmt(f.bytes) + '</em>' +
+        '<button class="file-row__x" data-delkey="' + esc(f.key) + '">✕</button></div>').join('');
       host.innerHTML = '<div class="app">' + navBar('Files', {big:true}) + '<div class="app__body">' +
         '<div class="hl__card" style="margin:10px 14px 4px"><div style="display:flex;justify-content:space-between;font-size:13px">' +
         '<span style="color:var(--ink2)">' + T('المستخدم', 'Used') + '</span><b dir="ltr" style="unicode-bidi:isolate">' + fmt(total) + ' / 5 MB</b></div>' +
@@ -1127,6 +1128,13 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
             T('كل ما تحفظه في NOVA — صور، ملاحظات، تذكيرات، إعدادات — يظهر هنا بحجمه الحقيقي.', 'Everything NOVA stores — photos, notes, reminders, settings — appears here with its real size.') + '</div>') +
         '<div class="settings-note">' + T('هذه مفاتيح التخزين الحقيقية في المتصفح، بأحجامها الحقيقية. اضغط أي ملف لعرض محتواه.', 'These are the real browser storage keys, with their real sizes. Tap a file to see its content.') + '</div>' +
         '</div></div>';
+      host.querySelectorAll('[data-delkey]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const k2 = b.dataset.delkey;
+        try{ localStorage.removeItem(k2); }catch(err){}
+        OS.toast(T('اتمسح الملف', 'File deleted'));
+        render();
+      }));
       host.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
         const k = b.dataset.k;
         let v = '';
@@ -1136,7 +1144,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
         OS.sheet('<div class="sheet__grab"></div><h3>' + esc(label(k)) + '</h3>' +
           '<p dir="ltr" style="font-size:12px;opacity:.6">' + esc(k) + ' · ' + fmt((k.length + v.length) * 2) + '</p>' +
           '<pre style="white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height:1.5;max-height:42vh;overflow:auto;margin:10px 0 0;color:rgba(255,255,255,.85)">' + esc(pretty.slice(0, 3000)) + '</pre>' +
-          '<div class="sheet__btns"><button data-del="' + esc(k) + '">' + T('امسح الملف', 'Delete file') + '</button><button data-close>' + T('تم', 'Done') + '</button></div>');
+          '<div class="sheet__btns"><button data-close>' + T('تم', 'Done') + '</button></div>');
         const del = document.getElementById('sheet').querySelector('[data-del]');
         if(del) del.addEventListener('click', () => {
           const key = del.dataset.del;
@@ -1147,20 +1155,6 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     }
     render();
   };
-
-  /* deleting a storage file: one delegated path so it always lands */
-  document.addEventListener('click', e => {
-    const b = e.target && e.target.closest ? e.target.closest('[data-del]') : null;
-    if(!b) return;
-    const k = b.dataset.del;
-    if(!k) return;
-    e.preventDefault(); e.stopPropagation();
-    try{ localStorage.removeItem(k); }catch(err){}
-    try{ OS.closeSheet(); }catch(err){}
-    OS.toast(T('اتمسح الملف', 'File deleted'));
-    try{ OS.closeApp(); }catch(err){}
-    setTimeout(() => { try{ OS.openApp('files', null); }catch(err){} }, 140);
-  }, true);
 
   const RK = 'nova.v7.reminders';
   const readR = () => { const v = OS.lsGet(RK, []); return Array.isArray(v) ? v : []; };
@@ -1205,7 +1199,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     render();
   };
   const st = document.createElement('style');
-  st.textContent = '.v7-rem-add{display:flex;gap:8px;padding:10px 14px}' +
+  st.textContent = '.file-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;background:transparent;border:0;border-bottom:1px solid var(--sep);text-align:start;font-family:inherit}' + '.file-row__t{flex:1;min-width:0}' + '.file-row__t b{display:block;font-size:15px;color:var(--ink)}' + '.file-row__t span{display:block;font-size:11.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}' + '.file-row__x{border:0;background:transparent;color:var(--ink3);font-size:15px;padding:6px}' + '.v7-rem-add{display:flex;gap:8px;padding:10px 14px}' +
     '.v7-rem-add input{flex:1;padding:11px 12px;border-radius:10px;border:0;background:var(--fill);color:var(--ink);font-family:inherit}' +
     '.v7-rem-add button{padding:11px 16px;border-radius:10px;border:0;background:#0a84ff;color:#fff;font-family:inherit}' +
     '.v7-rem-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--sep)}' +
