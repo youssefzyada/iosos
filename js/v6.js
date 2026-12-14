@@ -218,10 +218,29 @@ function relabel(){
     if(h.textContent.trim() === 'NOVA 5') h.textContent = 'NOVA 6';
   });
 }
-new MutationObserver(() => { try{ addEditorButton(); relabel(); }catch(e){} })
+new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
   .observe(document.body, {childList: true, subtree: true});
 
 /* ============ 3. home placement ============ */
+/* renderHome() rebuilds page two, which drops the v5 photo widget; put it back */
+function ensurePhotoWidget(){
+  const track = $('track');
+  if(!track) return;
+  const page = track.querySelectorAll('.home__page')[1];
+  if(!page || page.querySelector('#v5PhotoW')) return;
+  const box = page.querySelector('.v4-w');
+  if(!box) return;
+  const shots = OS.photos() || [];
+  const last = shots[0];
+  const w = el('<div class="v5-w" id="v5PhotoW"><button class="v5-w__card" id="v5PhotoCard">' +
+    (last ? '<div class="v5-w__img" style="background-image:url(\'' + last + '\')"></div>'
+          : '<div class="v5-w__img v5-w__img--empty"><span>مفيش صور لسه</span></div>') +
+    '<div class="v5-w__meta"><b>الصور</b><span>' + (shots.length ? shots.length + ' صورة من كاميرتك' : 'صوّر حاجة من الكاميرا') + '</span></div>' +
+    '</button></div>');
+  box.appendChild(w);
+  const card = w.querySelector('#v5PhotoCard');
+  if(card) card.addEventListener('click', () => OS.openApp('photos', null));
+}
 function placeMemos(){
   const HOME = OS.home;
   if(!HOME || !Array.isArray(HOME.pages)) return;
@@ -231,6 +250,7 @@ function placeMemos(){
     try{ OS.lsSet('nova.home.v3', HOME); }catch(e){}
   }
   if(OS.renderHome) OS.renderHome();
+  setTimeout(ensurePhotoWidget, 120);
 }
 
 /* ============ 4. what's new + version ============ */
@@ -255,7 +275,7 @@ document.addEventListener('click', e => {
 
 function start(){
   try{ placeMemos(); }catch(e){}
-  try{ addEditorButton(); }catch(e){}
+  try{ addEditorButton(); ensurePhotoWidget(); }catch(e){}
   if(!V.welcome6){
     V.welcome6 = true; saveV();
     setTimeout(() => OS.notify({appId:'memos', app:'NOVA 6', title:'6.0 نزل', body:'تطبيق Voice Memos بيسجّل بصوتك، ومحرّر صور جديد في Photos.'}), 2800);
