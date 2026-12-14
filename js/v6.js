@@ -767,6 +767,19 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
       if((m = f.match(/^([\d.]+) م$/))) return m[1] + ' m';
       if((m = f.match(/^([\d.]+) كم\/س$/))) return m[1] + ' km/h';
       if(f.indexOf('· ') === 0){ const inner = map(f.slice(2)); if(inner) return '· ' + inner; }
+      if(f.indexOf(' · ') > -1){
+        const parts = f.split(' · ');
+        const tr = parts.map(x => map(x) || x);
+        if(tr.some((x, i) => x !== parts[i])) return tr.join(' · ');
+      }
+      const months = { 'يناير':'January','فبراير':'February','مارس':'March','أبريل':'April','مايو':'May','يونيو':'June',
+        'يوليو':'July','أغسطس':'August','سبتمبر':'September','أكتوبر':'October','نوفمبر':'November','ديسمبر':'December' };
+      if((m = f.match(/^(\S+) ([٠-٩]{4})$/)) && months[m[1]]){
+        const d2 = m[2].replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+        return months[m[1]] + ' ' + d2;
+      }
+      const wd = { 'ح':'S','ن':'M','ث':'T','ر':'W','خ':'T','ج':'F','س':'S' };
+      if(wd[f]) return wd[f];
       if(f.length > 18 && f.slice(-18) === ' اتفتح في تاب جديد') return f.slice(0, -18) + ' opened in a new tab';
       return null;
     }
