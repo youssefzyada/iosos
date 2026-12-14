@@ -1153,6 +1153,24 @@ function start(){
     setTimeout(() => OS.notify({appId:'phone', app:'NOVA 7', title:'7.1 نزل', body:'حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.'}), 2800);
   }
 }
+/* ============ 2k. dark mode dims the wallpaper like iOS does ============ */
+(function darkWallpaper(){
+  const st = document.createElement('style');
+  st.textContent = '.v6-dark-dim{position:absolute;inset:0;z-index:3;background:rgba(0,0,0,.34);opacity:0;pointer-events:none;transition:opacity .35s ease}' +
+    'body.theme-dark .v6-dark-dim{opacity:1}';
+  document.head.appendChild(st);
+  function add(){
+    const wp = document.getElementById('wallpaper');
+    if(!wp || wp.querySelector('.v6-dark-dim')) return;
+    const d = document.createElement('div');
+    d.className = 'v6-dark-dim';
+    wp.appendChild(d);
+  }
+  add();
+  setTimeout(add, 500);
+  new MutationObserver(() => { try{ add(); }catch(e){} }).observe(document.body, {childList:true, subtree:true});
+})();
+
 /* ============ 9. an app can never open blank or crash silently ============ */
 (function appSafetyNet(){
   const navBar = NOVA.navBar;
