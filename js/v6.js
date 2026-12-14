@@ -388,6 +388,22 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   };
 })();
 
+/* ============ 2f. the switcher's X closes the app itself ============ */
+(function killCloses(){
+  let CUR = null;
+  const oa = OS.openApp, oc = OS.closeApp;
+  if(oa) OS.openApp = function(id){ CUR = id; return oa.apply(this, arguments); };
+  if(oc) OS.closeApp = function(){ CUR = null; return oc.apply(this, arguments); };
+  document.addEventListener('click', e => {
+    const k = e.target && e.target.closest ? e.target.closest('[data-kill]') : null;
+    if(!k) return;
+    const id = k.dataset.kill;
+    if(id && CUR === id && OS.closeApp) setTimeout(() => { try{ OS.closeApp(); }catch(err){} }, 40);
+  }, true);
+  OS.v6 = OS.v6 || {};
+  OS.v6.currentApp = () => CUR;
+})();
+
 (function language(){
   const KEY = 'nova.v6.lang';
   let LANG = OS.lsGet(KEY, 'ar') === 'en' ? 'en' : 'ar';
