@@ -747,6 +747,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     if(LANG === 'en'){
       const f = C2F[s] || s;
       for(let i = 0; i < PAIRS.length; i++){ if(PAIRS[i][0] === f) return PAIRS[i][1]; }
+      if(f !== s){ for(let i = 0; i < PAIRS.length; i++){ if(PAIRS[i][0] === s) return PAIRS[i][1]; } }
       if(f.indexOf('افتح ') === 0) return 'Open ' + f.slice(5).trim();
       let m;
       if((m = f.match(/^النهاردة · (.+)$/))) return 'Today · ' + m[1];
