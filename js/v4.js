@@ -126,7 +126,6 @@ if(!window.appById('terminal')){
 
 /* place Terminal on the second home page once */
 function placeTerminal(){
-  if(V.termPlaced) return;
   const HOME = OS.home;
   if(!HOME || !Array.isArray(HOME.pages)) return;
   const flat = HOME.pages.flat();
@@ -134,9 +133,9 @@ function placeTerminal(){
     if(HOME.pages.length > 1 && HOME.pages[1].length < 12) HOME.pages[1].push('terminal');
     else HOME.pages.push(['terminal']);
     try{ OS.lsSet('nova.home.v3', HOME); }catch(e){}
-    V.termPlaced = true; saveV();
-    if(OS.renderHome) OS.renderHome();
-  } else { V.termPlaced = true; saveV(); }
+  }
+  if(!V.termPlaced){ V.termPlaced = true; saveV(); }
+  if(OS.renderHome) OS.renderHome();
 }
 
 /* ============ Terminal ============ */
@@ -422,8 +421,14 @@ IMPL.terminal = function(host){
     run(c);
   }));
   host.querySelector('[data-t="clear"]').addEventListener('click', () => { out.innerHTML = ''; welcome(); });
-  host.querySelector('.term__out').addEventListener('click', () => { try{ inp.focus(); }catch(e){} });
-  setTimeout(() => { try{ inp.focus(); }catch(e){} }, 380);
+  const focusIn = () => {
+    try{ inp.focus({preventScroll:true}); }catch(e){ try{ inp.focus(); }catch(e2){} }
+    const av = document.getElementById('appInner');
+    if(av) av.scrollTop = 0;
+    window.scrollTo(0, 0);
+  };
+  host.querySelector('.term__out').addEventListener('click', focusIn);
+  setTimeout(focusIn, 380);
 };
 
 /* ============ Files v4 (real filesystem) ============ */
