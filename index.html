@@ -8,67 +8,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NOVA">
 <meta name="theme-color" content="#000000">
-<meta name="description" content="NOVA 3 - a phone OS that runs in a browser tab.">
-<title>NOVA</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%235b8dff'/%3E%3Cstop offset='1' stop-color='%236e3bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M20 44V20l24 24V20' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<script>window.__ERR=[];addEventListener('error',function(e){window.__ERR.push(String(e.message));if(document.title.indexOf('ERR')<0)document.title='ERR '+e.message;});</script>
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/nova.css">
-</head>
-<body class="theme-dark is-locked">
-
-<svg id="idefs" aria-hidden="true" focusable="false"><defs>
-  <linearGradient id="gSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".46" stop-color="#fff" stop-opacity=".07"/><stop offset=".52" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
-  <linearGradient id="gSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e9ee"/><stop offset=".5" stop-color="#9b9ba1"/><stop offset="1" stop-color="#5c5c62"/></linearGradient>
-  <linearGradient id="gSlate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b5b61"/><stop offset="1" stop-color="#1c1c1f"/></linearGradient>
-  <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ec8ff"/><stop offset=".55" stop-color="#2a8cf6"/><stop offset="1" stop-color="#0b5ed7"/></linearGradient>
-  <linearGradient id="gSun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".6" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff8a00"/></linearGradient>
-  <linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ee27a"/><stop offset=".55" stop-color="#23c34e"/><stop offset="1" stop-color="#0e9b3c"/></linearGradient>
-  <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b81"/><stop offset=".55" stop-color="#ff2d55"/><stop offset="1" stop-color="#c1003a"/></linearGradient>
-  <linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc14d"/><stop offset=".55" stop-color="#ff9f0a"/><stop offset="1" stop-color="#e06b00"/></linearGradient>
-  <linearGradient id="gYellow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe479"/><stop offset=".55" stop-color="#ffd60a"/><stop offset="1" stop-color="#f0a800"/></linearGradient>
-  <linearGradient id="gViolet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f8bff"/><stop offset=".55" stop-color="#5e5ce6"/><stop offset="1" stop-color="#3b39b8"/></linearGradient>
-  <linearGradient id="gTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff0e4"/><stop offset=".55" stop-color="#00c7be"/><stop offset="1" stop-color="#009a92"/></linearGradient>
-  <linearGradient id="gPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e3e8"/></linearGradient>
-  <linearGradient id="gInk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#0a0a0c"/></linearGradient>
-  <linearGradient id="gMap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7efc4"/><stop offset=".5" stop-color="#b6e3a8"/><stop offset="1" stop-color="#9ad6c6"/></linearGradient>
-  <linearGradient id="gBook" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb457"/><stop offset=".5" stop-color="#ff8a1f"/><stop offset="1" stop-color="#d95d00"/></linearGradient>
-  <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <radialGradient id="gHeart" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ff7d95"/><stop offset=".6" stop-color="#ff2d55"/><stop offset="1" stop-color="#d1003b"/></radialGradient>
-  <radialGradient id="gLens" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#8fd6ff"/><stop offset=".42" stop-color="#2a3f6b"/><stop offset="1" stop-color="#05070d"/></radialGradient>
-  <radialGradient id="gBatt" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#7ef08b"/><stop offset="1" stop-color="#1cb84a"/></radialGradient>
-  <filter id="fSoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation=".7"/></filter>
-</defs></svg>
-
-<div class="stage">
-  <div class="device" id="device">
-    <div class="screen" id="screen">
-
-      <div class="wallpaper" id="wallpaper" data-wp="1">
-        <div class="wallpaper__mesh"></div>
-        <div class="wallpaper__bloom"></div>
-        <div class="wallpaper__grain"></div>
-      </div>
-
-      <div class="island" id="island" role="status">
-        <span class="island__lens"></span>
-        <span class="island__live" id="islandLive"></span>
-      </div>
-
-      <header class="statusbar" id="statusbar">
-        <div class="statusbar__l"><span id="sbTime">9:41</span></div>
-        <div class="statusbar__r" id="sbRight" title="Control Center">
-          <svg class="sb-signal" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8.2" width="3" height="3.8" rx="1"/><rect x="5" y="5.6" width="3" height="6.4" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0.4" width="3" height="11.6" rx="1"/></svg>
-          <svg class="sb-wifi" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.1a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z"/><path d="M8 2.1c2.4 0 4.6 1 6.2 2.5l-1.5 1.5A6.7 6.7 0 008 4.2c-1.9 0-3.6.7-4.8 1.9L1.7 4.6A8.7 8.7 0 018 2.1z"/><path d="M8 5.8c1.5 0 2.8.6 3.8 1.5l-1.5 1.5a3.4 3.4 0 00-4.6 0L4.2 7.3A5.4 5.4 0 018 5.8z"/></svg>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="NOVA">
-<meta name="theme-color" content="#000000">
 <meta name="description" content="NOVA 4 - a phone OS that runs in a browser tab.">
 <title>NOVA</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%235b8dff'/%3E%3Cstop offset='1' stop-color='%236e3bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M20 44V20l24 24V20' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
