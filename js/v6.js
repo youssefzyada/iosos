@@ -232,6 +232,79 @@ function relabel(){
 new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
   .observe(document.body, {childList: true, subtree: true});
 
+/* ============ 2b. Photos: real photos only, no demo scenes ============ */
+(function realPhotos(){
+  const navBar = NOVA.navBar;
+  function styles(){
+    if($('v6-ph-style')) return;
+    const st = document.createElement('style');
+    st.id = 'v6-ph-style';
+    st.textContent = '.v6-ph-empty{padding:56px 26px;text-align:center;color:var(--ink2)}' +
+      '.v6-ph-empty__ico{font-size:46px;line-height:1;opacity:.5;margin-bottom:14px}' +
+      '.v6-ph-empty__t{font-size:19px;font-weight:600;color:var(--ink);margin-bottom:8px}' +
+      '.v6-ph-empty__s{font-size:13.5px;line-height:1.7;margin-bottom:20px}' +
+      '.v6-ph-empty .v5-btn{display:inline-block;width:auto;padding:11px 22px}' +
+      '.v6-ph-count{padding:0 14px 8px;font-size:12px;color:var(--ink2)}';
+    document.head.appendChild(st);
+  }
+  IMPL.photos = function(host){
+    styles();
+    const mine = (OS.photos() || []);
+    let body;
+    if(!mine.length){
+      body = '<div class="app__body v6-ph-empty">' +
+        '<div class="v6-ph-empty__ico">🖼</div>' +
+        '<div class="v6-ph-empty__t">مفيش صور لسه</div>' +
+        '<div class="v6-ph-empty__s">أي صورة تصوّرها بالكاميرا أو تختارها من معرضك هتظهر هنا.</div>' +
+        '<button class="v5-btn v5-btn--main" data-v6cam="1">افتح الكاميرا</button>' +
+      '</div>';
+    } else {
+      body = '<div class="app__body"><div class="v6-ph-count">' + mine.length + ' صورة</div>' +
+        '<div class="photos__grid">' + mine.map((src, i) =>
+          '<button class="photos__cell" data-shot="' + i + '"><img src="' + src + '" alt=""></button>').join('') +
+        '</div></div>';
+    }
+    host.innerHTML = '<div class="app">' + navBar('Photos', {big:true}) + body + '</div>';
+    const cam = host.querySelector('[data-v6cam]');
+    if(cam) cam.addEventListener('click', () => OS.openApp('camera', null));
+    host.querySelectorAll('[data-shot]').forEach(b => b.addEventListener('click', () => view(+b.dataset.shot)));
+
+    function view(i){
+      const p = el('<div class="photo-view"><div class="photo-view__stage"><div class="photo-view__slide">' +
+        '<div class="photo-view__img is-photo"><img src="' + mine[i] + '" alt=""></div></div></div>' +
+        '<div class="photo-view__bar"><button data-close>رجوع</button>' +
+        '<span class="photo-view__count">' + (i + 1) + ' من ' + mine.length + '</span>' +
+        '<button data-setwp="1">خلفية</button></div></div>');
+      host.appendChild(p);
+      p.querySelector('[data-close]').addEventListener('click', () => p.remove());
+      p.querySelector('[data-setwp]').addEventListener('click', e => {
+        e.stopPropagation();
+        const src = mine[i];
+        const before = OS.photos().slice();
+        if(!OS.setWallpaper){ OS.toast('مش متاح'); return; }
+        OS.setWallpaper(src).then(() => {
+          const now = OS.photos();
+          if(now.length > before.length && now[0] === src && before.indexOf(src) >= 0){
+            OS.lsSet('nova.photos.v2', now.slice(1));
+          }
+          p.remove();
+          OS.toast('الخلفية اتغيّرت');
+        }).catch(() => OS.toast('مش قادر أطبّق الصورة'));
+      });
+      let x0 = null;
+      const stage = p.querySelector('.photo-view__stage');
+      stage.addEventListener('pointerdown', e => { x0 = e.clientX; });
+      stage.addEventListener('pointerup', e => {
+        if(x0 === null) return;
+        const dx = e.clientX - x0; x0 = null;
+        if(Math.abs(dx) > 40 && mine.length > 1){
+          p.remove(); view((i + (dx < 0 ? 1 : mine.length - 1)) % mine.length);
+        }
+      });
+    }
+  };
+})();
+
 /* ============ 3. home placement ============ */
 /* renderHome() rebuilds page two, which drops the v5 photo widget; put it back */
 function ensurePhotoWidget(){
