@@ -755,6 +755,26 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['النسخة بقت 27. واجهة مترجمة، وضع ليلي لكل الشاشات، وإصلاحات في الملفات والتذكيرات والساعة.',
      'The build is now 27. Translated interface, dark mode on every screen, and fixes to Files, Reminders and Clock.']
   );
+  /* ---- Calendar: v5 forces the month and weekday labels back to Arabic whenever they are
+     not Arabic, so in English mode it fought this translator about eight times a second.
+     Render the calendar with that observer suppressed; the labels then stay in the chosen
+     language and the page stops repainting in a loop. ---- */
+  (function calendarLang(){
+    const orig = IMPL.calendar;
+    if(typeof orig !== 'function') return;
+    const MO = window.MutationObserver;
+    IMPL.calendar = function(host, app){
+      let r;
+      try{
+        window.MutationObserver = function(){ return { observe(){}, disconnect(){}, takeRecords(){ return []; } }; };
+        r = orig.call(this, host, app);
+      } finally {
+        window.MutationObserver = MO;
+      }
+      return r;
+    };
+  })();
+
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
