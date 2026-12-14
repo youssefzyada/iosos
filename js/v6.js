@@ -1,4 +1,4 @@
-/* NOVA 6 - voice memos (real mic), photo editor, tidy home */
+/* NOVA 7 - delete apps, full Phone app, language switch, voice memos, photo editor */
 (function(){
 'use strict';
 const OS = window.OS, NOVA = window.NOVA, IMPL = window.IMPL, esc = window.escapeHTML, el = window.el;
@@ -226,7 +226,7 @@ function addEditorButton(){
 }
 function relabel(){
   document.querySelectorAll('.listhead').forEach(h => {
-    if(h.textContent.trim() === 'NOVA 5') h.textContent = 'NOVA 6';
+    if(h.textContent.trim() === 'NOVA 5' || h.textContent.trim() === 'NOVA 6') h.textContent = 'NOVA 7';
   });
 }
 new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
@@ -424,7 +424,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     'اللي جديد في 4.0': 'الجديد في 4.0',
     '- بلور حقيقي في Control Center · - بيانات حقيقية: بطارية، طقس، خرايط': '- تمويه حقيقي في مركز التحكم · - بيانات حقيقية: البطارية والطقس والخرائط',
     'البطارية والشبكة والطقس والخرايط بيانات حقيقية': 'البطارية والشبكة والطقس والخرائط بيانات حقيقية',
-    '6.0 نزل · تطبيق Voice Memos بيسجّل بصوتك، ومحرّر صور جديد في Photos.': '6.0 متاح · تطبيق Voice Memos يسجّل صوتك، ومحرّر صور جديد في Photos.',
+    '7.0 نزل · حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.': '7.0 متاح · حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربية فصحى أو إنجليزية.',
     'حول الجهاز': 'حول الجهاز',
     'رمز القفل': 'رمز القفل'
   };
@@ -632,6 +632,324 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   OS.v6.rebuildHome = rebuild;
 })();
 
+/* ============ 2h. delete apps ============ */
+(function deleteApps(){
+  const KEY = 'nova.v6.hidden';
+  const hidden = () => { const h = OS.lsGet(KEY, []); return Array.isArray(h) ? h : []; };
+  const setHidden = h => OS.lsSet(KEY, h);
+  const saveHome = () => OS.lsSet('nova.home.v3', OS.home);
+  let swallow = false;
+  function close(){ const o = document.querySelector('.v6-del-ov'); if(o) o.remove(); }
+  function sheet(html){
+    close();
+    const ov = el('<div class="v6-del-ov"><div class="v6-del-card">' + html + '</div></div>');
+    ov.addEventListener('click', e => { if(e.target === ov) close(); });
+    document.body.appendChild(ov);
+    return ov;
+  }
+  function menu(id){
+    const app = window.appById(id); if(!app) return;
+    if(id === 'settings'){ OS.toast('الإعدادات مينفعش تتحذف'); return; }
+    const ov = sheet('<div class="v6-del-name">' + esc(app.ar || app.name) + '</div>' +
+      '<button class="v6-del-red" data-a="del">حذف التطبيق</button>' +
+      '<button data-a="cancel">إلغاء</button>');
+    ov.querySelector('[data-a="cancel"]').addEventListener('click', close);
+    ov.querySelector('[data-a="del"]').addEventListener('click', () => confirmDelete(id));
+  }
+  function confirmDelete(id){
+    const app = window.appById(id); if(!app) return;
+    const ov = sheet('<div class="v6-del-name">حذف «' + esc(app.ar || app.name) + '»؟</div>' +
+      '<div class="v6-del-sub">هيتشال من الشاشة الرئيسية. تقدر ترجّعه من الإعدادات ← التطبيقات المحذوفة.</div>' +
+      '<button class="v6-del-red" data-a="yes">حذف</button>' +
+      '<button data-a="no">إلغاء</button>');
+    ov.querySelector('[data-a="no"]').addEventListener('click', close);
+    ov.querySelector('[data-a="yes"]').addEventListener('click', () => { close(); remove(id); });
+  }
+  function remove(id){
+    const app = window.appById(id);
+    const h = hidden(); if(h.indexOf(id) < 0){ h.push(id); setHidden(h); }
+    if(OS.uninstall) OS.uninstall(id);
+    OS.home.dock = (OS.home.dock || []).filter(x => x !== id);
+    OS.home.pages = (OS.home.pages || []).map(p => p.filter(x => x !== id));
+    saveHome(); OS.renderHome();
+    OS.toast('اتشال ' + (app ? (app.ar || app.name) : 'التطبيق'));
+  }
+  function restore(id){
+    setHidden(hidden().filter(x => x !== id));
+    const pages = OS.home.pages || [];
+    let placed = false;
+    for(let i = 0; i < pages.length && !placed; i++){
+      if(pages[i].length < 20){ pages[i].push(id); placed = true; }
+    }
+    if(!placed) pages.push([id]);
+    saveHome(); OS.renderHome();
+    const app = window.appById(id);
+    OS.toast('رجّعنا ' + (app ? (app.ar || app.name) : 'التطبيق'));
+    paintDeleted();
+  }
+  function paintDeleted(){
+    const box = document.getElementById('v6Deleted');
+    if(!box) return;
+    const list = hidden();
+    box.innerHTML = list.length
+      ? list.map(id => {
+          const a = window.appById(id);
+          if(!a) return '';
+          return '<div class="row v6-del-row"><div class="row__label">' + esc(a.ar || a.name) + '</div>' +
+            '<button class="v6-del-back" data-back="' + id + '">رجّع</button></div>';
+        }).join('')
+      : '<div class="row"><div class="row__label" style="color:var(--ink2)">مفيش تطبيقات محذوفة</div></div>';
+    box.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation(); restore(b.dataset.back);
+    }));
+  }
+  const origSettings3 = IMPL.settings;
+  if(origSettings3){
+    IMPL.settings = function(host, app){
+      origSettings3.call(this, host, app);
+      try{
+        if(host.querySelector('#v6DeletedList')) { paintDeleted(); return; }
+        const body = host.querySelector('.app__body') || host;
+        const block = el('<div class="list" style="margin-top:14px"><div class="listhead">التطبيقات المحذوفة</div>' +
+          '<div id="v6Deleted"></div></div>');
+        block.id = 'v6DeletedList';
+        body.appendChild(block);
+        paintDeleted();
+      }catch(e){}
+    };
+  }
+  function bindZones(){
+    ['track', 'dock'].forEach(id => {
+      const z = $(id);
+      if(!z || z.dataset.v6lp) return;
+      z.dataset.v6lp = '1';
+      let t2 = null, moved = false;
+      const stop = () => { if(t2){ clearTimeout(t2); t2 = null; } };
+      z.addEventListener('pointerdown', e => {
+        const ic = e.target.closest ? e.target.closest('.appicon') : null;
+        if(!ic || !ic.dataset.app) return;
+        moved = false; stop();
+        t2 = setTimeout(() => { t2 = null; if(!moved){ swallow = true; menu(ic.dataset.app); } }, 550);
+      }, true);
+      z.addEventListener('pointermove', () => { moved = true; stop(); }, true);
+      z.addEventListener('pointerup', stop, true);
+      z.addEventListener('pointercancel', stop, true);
+      z.addEventListener('click', e => {
+        if(swallow){ swallow = false; e.stopPropagation(); e.preventDefault(); }
+      }, true);
+    });
+  }
+  bindZones();
+  new MutationObserver(() => { try{ bindZones(); }catch(e){} }).observe(document.body, {childList:true, subtree:true});
+  OS.v6 = OS.v6 || {};
+  OS.v6.hiddenApps = hidden;
+  OS.v6.restoreApp = restore;
+})();
+
+/* ============ 2i. the Phone app and the in-call screen ============ */
+(function phoneApp(){
+  const navBar = NOVA.navBar;
+  const CALLS = 'nova.v7.calls', CONTACTS = 'nova.v7.contacts', FAVS = 'nova.v7.favs';
+  const lang = () => (OS.v6 && OS.v6.lang ? OS.v6.lang() : 'ar');
+  const t = (ar, en) => (lang() === 'en' ? en : ar);
+  const read = (k, d) => { const v = OS.lsGet(k, d); return Array.isArray(v) ? v : d; };
+  const write = (k, v) => OS.lsSet(k, v);
+  const digits = [['1',''],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PQRS'],['8','TUV'],['9','WXYZ'],['*',''],['0','+'],['#','']];
+  let callTimer = null;
+
+  function styles(){
+    if($('v7-phone-style')) return;
+    const st = document.createElement('style');
+    st.id = 'v7-phone-style';
+    st.textContent =
+      '.v7-tabs{display:flex;gap:6px;padding:6px;margin:8px 14px 4px;background:rgba(120,120,128,.16);border-radius:12px}' +
+      '.v7-tabs button{flex:1;padding:9px 4px;border:0;border-radius:9px;background:transparent;color:var(--ink2);font-size:13px;font-family:inherit}' +
+      '.v7-tabs button.on{background:rgba(120,120,128,.3);color:var(--ink);font-weight:600}' +
+      '.v7-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;background:transparent;border:0;border-bottom:1px solid rgba(120,120,128,.16);text-align:start;font-family:inherit}' +
+      '.v7-row__av{width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#5ac8fa,#0a84ff);color:#fff;display:grid;place-items:center;font-weight:600;flex:0 0 auto}' +
+      '.v7-row__b{flex:1;min-width:0}' +
+      '.v7-row__b b{display:block;font-size:15.5px;color:var(--ink);font-weight:500}' +
+      '.v7-row__b span{display:block;font-size:12.5px;color:var(--ink2);margin-top:2px}' +
+      '.v7-empty{padding:54px 30px;text-align:center;color:var(--ink2);font-size:13.5px;line-height:1.7}' +
+      '.v7-empty b{display:block;font-size:16px;color:var(--ink);margin-bottom:6px}' +
+      '.v7-call{position:absolute;inset:0;z-index:50;background:linear-gradient(180deg,#1c1c1e,#0a0a0c);display:flex;flex-direction:column;align-items:center;padding:56px 22px 30px;color:#fff}' +
+      '.v7-call__who{font-size:26px;font-weight:600;margin-top:18px;text-align:center}' +
+      '.v7-call__st{font-size:14px;color:#a1a1a8;margin-top:6px}' +
+      '.v7-call__grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:auto 0 22px;width:100%;max-width:320px}' +
+      '.v7-call__btn{aspect-ratio:1;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:12.5px;display:grid;place-items:center;gap:2px;font-family:inherit;padding:4px}' +
+      '.v7-call__btn.on{background:#fff;color:#000}' +
+      '.v7-call__end{width:74px;height:74px;border-radius:50%;border:0;background:#ff453a;color:#fff;font-size:13px;font-family:inherit}' +
+      '.v7-kp{position:absolute;inset:auto 0 0 0;background:#1c1c1e;border-radius:18px 18px 0 0;padding:14px 18px 26px;display:none;z-index:60}' +
+      '.v7-kp.on{display:block}' +
+      '.v7-kp__grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}' +
+      '.v7-kp__grid button{padding:14px 0;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;font-family:inherit}' +
+      '.v7-kp__done{margin-top:12px;width:100%;padding:12px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-family:inherit;font-size:15px}';
+    document.head.appendChild(st);
+  }
+
+  function callLog(){ return read(CALLS, []); }
+  function contacts(){ return read(CONTACTS, []); }
+  function favs(){ return read(FAVS, []); }
+
+  IMPL.phone = function(host){
+    styles();
+    let tab = 'keypad', num = '';
+    host.innerHTML = '<div class="app" style="position:relative">' + navBar('Phone') +
+      '<div class="app__body" id="v7body" style="display:flex;flex-direction:column"></div></div>';
+    const body = host.querySelector('#v7body');
+    paint();
+
+    function tabs(){
+      const items = [['keypad', t('المفاتيح','Keypad')], ['recents', t('الأخيرة','Recents')], ['contacts', t('جهات الاتصال','Contacts')], ['favs', t('المفضلة','Favorites')]];
+      return '<div class="v7-tabs">' + items.map(i =>
+        '<button data-tab="' + i[0] + '" class="' + (tab === i[0] ? 'on' : '') + '">' + i[1] + '</button>').join('') + '</div>';
+    }
+    function paint(){
+      if(tab === 'keypad') body.innerHTML = tabs() + keypadHtml();
+      else if(tab === 'recents') body.innerHTML = tabs() + recentsHtml();
+      else if(tab === 'contacts') body.innerHTML = tabs() + contactsHtml();
+      else body.innerHTML = tabs() + favsHtml();
+      body.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; paint(); }));
+      if(tab === 'keypad') wireKeypad();
+      body.querySelectorAll('[data-callnum]').forEach(b => b.addEventListener('click', () => startCall(b.dataset.callnum, b.dataset.callname || '')));
+      const add = body.querySelector('#v7AddContact');
+      if(add) add.addEventListener('click', addContactSheet);
+      body.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const id = b.dataset.fav;
+        const f = favs();
+        const i = f.indexOf(id);
+        if(i >= 0) f.splice(i, 1); else f.push(id);
+        write(FAVS, f);
+        OS.toast(i >= 0 ? t('اتشالت من المفضلة','Removed from favorites') : t('اتضافت للمفضلة','Added to favorites'));
+        paint();
+      }));
+    }
+    function keypadHtml(){
+      return '<div class="phone__num" id="v7Num">' + (num ? esc(num) : '&nbsp;') + '</div>' +
+        '<div class="phone__pad">' + digits.map(k => '<button data-d="' + k[0] + '">' + k[0] + (k[1] ? '<small>' + k[1] + '</small>' : '') + '</button>').join('') + '</div>' +
+        '<div class="phone__call"><button id="v7Call" aria-label="call"><svg viewBox="0 0 24 24"><path d="M7 2.6l2.8 4.2-2.1 2.2c1.2 2.5 3.1 4.4 5.6 5.6l2.2-2.1 4.2 2.8-.5 2.6c-.2 1-1.1 1.7-2.1 1.6C11 19.5 5.5 14 4.8 6.9c-.1-1 .6-1.9 1.6-2.1z"/></svg></button></div>' +
+        '<div style="display:flex;justify-content:center;gap:10px;padding-bottom:8px">' +
+        '<button id="v7Del" style="border:0;background:transparent;color:var(--ink2);font-size:14px;font-family:inherit">' + t('مسح رقم','Delete') + '</button>' +
+        '<button id="v7AddFromNum" style="border:0;background:transparent;color:var(--tint);font-size:14px;font-family:inherit">' + t('إضافة جهة اتصال','Add contact') + '</button></div>';
+    }
+    function wireKeypad(){
+      const out = body.querySelector('#v7Num');
+      body.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+        if(num.length < 18){ num += b.dataset.d; out.innerHTML = esc(num); if(OS.tick) OS.tick(); }
+      }));
+      body.querySelector('#v7Del').addEventListener('click', () => { num = num.slice(0, -1); out.innerHTML = num ? esc(num) : '&nbsp;'; });
+      body.querySelector('#v7AddFromNum').addEventListener('click', () => addContactSheet(num));
+      body.querySelector('#v7Call').addEventListener('click', () => {
+        if(!num){ OS.toast(t('اكتب رقم أولاً','Type a number first')); return; }
+        startCall(num, nameFor(num));
+      });
+    }
+    function nameFor(n){
+      const c = contacts().find(x => x.num === n);
+      return c ? c.name : '';
+    }
+    function recentsHtml(){
+      const list = callLog();
+      if(!list.length) return '<div class="v7-empty"><b>' + t('لا توجد مكالمات','No calls yet') + '</b>' +
+        t('كل مكالمة تجريها من هذا التطبيق تظهر هنا.','Every call you make from this app appears here.') + '</div>';
+      return '<div>' + list.map((c, i) => {
+        const nm = c.name || nameFor(c.num);
+        const when = new Date(c.at).toLocaleString(lang() === 'en' ? 'en-GB' : 'ar-EG', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+        return '<button class="v7-row" data-callnum="' + esc(c.num) + '" data-callname="' + esc(nm) + '">' +
+          '<span class="v7-row__av">' + esc((nm || c.num).slice(0, 1)) + '</span>' +
+          '<span class="v7-row__b"><b>' + esc(nm || c.num) + '</b><span>' + esc(t('صادرة','Outgoing')) + ' · ' + esc(when) + ' · ' + esc(String(c.secs) + 's') + '</span></span></button>';
+      }).join('') + '</div>';
+    }
+    function contactsHtml(){
+      const list = contacts();
+      const head = '<div style="padding:12px 16px 4px"><button id="v7AddContact" style="border:0;background:transparent;color:var(--tint);font-size:14.5px;font-family:inherit">+ ' + t('جهة اتصال جديدة','New contact') + '</button></div>';
+      if(!list.length) return head + '<div class="v7-empty"><b>' + t('لا توجد جهات اتصال','No contacts') + '</b>' +
+        t('أضف جهة اتصال بالاسم والرقم، وبتتخزن على الجهاز.','Add a contact with a name and a number; it is stored on this device.') + '</div>';
+      return head + '<div>' + list.map(c => {
+        const f = favs().indexOf(c.id) >= 0;
+        return '<button class="v7-row" data-callnum="' + esc(c.num) + '" data-callname="' + esc(c.name) + '">' +
+          '<span class="v7-row__av">' + esc(c.name.slice(0, 1)) + '</span>' +
+          '<span class="v7-row__b"><b>' + esc(c.name) + '</b><span>' + esc(c.num) + '</span></span>' +
+          '<span data-fav="' + c.id + '" style="font-size:19px;color:' + (f ? '#ffd60a' : '#8e8e93') + '">★</span></button>';
+      }).join('') + '</div>';
+    }
+    function favsHtml(){
+      const f = favs();
+      const list = contacts().filter(c => f.indexOf(c.id) >= 0);
+      if(!list.length) return '<div class="v7-empty"><b>' + t('لا توجد مفضلة','No favorites') + '</b>' +
+        t('افتح جهات الاتصال واضغط النجمة عند أي اسم.','Open Contacts and tap the star beside a name.') + '</div>';
+      return '<div>' + list.map(c => '<button class="v7-row" data-callnum="' + esc(c.num) + '" data-callname="' + esc(c.name) + '">' +
+        '<span class="v7-row__av">' + esc(c.name.slice(0, 1)) + '</span>' +
+        '<span class="v7-row__b"><b>' + esc(c.name) + '</b><span>' + esc(c.num) + '</span></span></button>').join('') + '</div>';
+    }
+    function addContactSheet(prefill){
+      const ov = el('<div class="v6-del-ov"><div class="v6-del-card" style="padding:18px">' +
+        '<div style="font-size:16px;font-weight:600;margin-bottom:12px;text-align:center">' + t('جهة اتصال جديدة','New contact') + '</div>' +
+        '<input id="v7cn" placeholder="' + t('الاسم','Name') + '" style="width:100%;padding:11px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;margin-bottom:8px">' +
+        '<input id="v7cp" inputmode="tel" value="' + esc(prefill || '') + '" placeholder="' + t('الرقم','Number') + '" style="width:100%;padding:11px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;margin-bottom:12px">' +
+        '<button id="v7csave" style="width:100%;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-family:inherit;font-size:15px">' + t('حفظ','Save') + '</button>' +
+        '<button id="v7ccancel" style="width:100%;padding:13px;border:0;border-radius:12px;background:transparent;color:#8e8e93;font-family:inherit;font-size:15px;margin-top:6px">' + t('إلغاء','Cancel') + '</button></div></div>');
+      document.body.appendChild(ov);
+      ov.querySelector('#v7ccancel').addEventListener('click', () => ov.remove());
+      ov.querySelector('#v7csave').addEventListener('click', () => {
+        const n = ov.querySelector('#v7cn').value.trim(), p = ov.querySelector('#v7cp').value.trim();
+        if(!n || !p){ OS.toast(t('اكتب الاسم والرقم','Enter a name and a number')); return; }
+        const list = contacts();
+        list.unshift({id: 'c' + Date.now(), name: n, num: p});
+        write(CONTACTS, list);
+        ov.remove();
+        OS.toast(t('اتضافت جهة الاتصال','Contact added'));
+        paint();
+      });
+    }
+    function startCall(number, name){
+      const ov = el('<div class="v7-call"><div class="v7-call__who">' + esc(name || number) + '</div>' +
+        '<div class="v7-call__st" id="v7st">' + t('جارٍ الاتصال…','Calling…') + '</div>' +
+        '<div class="v7-call__grid">' +
+        ['mute:' + t('كتم','Mute'), 'speaker:' + t('مكبر','Speaker'), 'keypad:' + t('لوحة','Keypad'), 'hold:' + t('تعليق','Hold'), 'add:' + t('إضافة','Add call'), 'contacts:' + t('جهات','Contacts')]
+          .map(x => { const p = x.split(':'); return '<button class="v7-call__btn" data-b="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
+        '</div>' +
+        '<div class="v7-kp" id="v7kp"><div class="v7-kp__grid">' + digits.map(k => '<button data-k="' + k[0] + '">' + k[0] + '</button>').join('') + '</div>' +
+        '<button class="v7-kp__done" id="v7kpdone">' + t('تم','Done') + '</button></div>' +
+        '<button class="v7-call__end" id="v7end">' + t('إنهاء','End') + '</button></div>');
+      host.querySelector('.app').appendChild(ov);
+      const st = ov.querySelector('#v7st');
+      let secs = 0, connected = false;
+      const tmo = setTimeout(() => { connected = true; st.textContent = '00:00'; }, 1200);
+      callTimer = setInterval(() => {
+        if(!connected) return;
+        secs++;
+        const m = String(Math.floor(secs / 60)).padStart(2, '0'), s2 = String(secs % 60).padStart(2, '0');
+        st.textContent = m + ':' + s2;
+      }, 1000);
+      const state = {mute:false, speaker:false, hold:false};
+      ov.querySelectorAll('[data-b]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.b;
+        if(k === 'keypad'){ ov.querySelector('#v7kp').classList.toggle('on'); return; }
+        if(k === 'contacts'){ OS.toast(t('جهات الاتصال متاحة بعد المكالمة','Contacts are available after the call')); return; }
+        if(k === 'add'){ OS.toast(t('مكالمة تانية غير مدعومة على هذا الجهاز','A second call is not supported on this device')); return; }
+        state[k] = !state[k];
+        b.classList.toggle('on', state[k]);
+        if(k === 'hold') st.textContent = state.hold ? t('معلّقة','On hold') : (connected ? st.textContent : t('جارٍ الاتصال…','Calling…'));
+        OS.toast((k === 'mute' ? t('الميكروفون','Microphone') : k === 'speaker' ? t('مكبر الصوت','Speaker') : t('المكالمة','Call')) + ': ' + (state[k] ? t('مفعّل','on') : t('مغلق','off')));
+      }));
+      ov.querySelector('#v7kpdone').addEventListener('click', () => ov.querySelector('#v7kp').classList.remove('on'));
+      ov.querySelector('#v7end').addEventListener('click', () => {
+        clearTimeout(tmo); clearInterval(callTimer); callTimer = null;
+        const log = callLog();
+        log.unshift({num: number, name: name || '', at: Date.now(), secs: secs});
+        write(CALLS, log.slice(0, 50));
+        ov.remove();
+        num = '';
+        tab = 'recents';
+        paint();
+        OS.toast(t('انتهت المكالمة','Call ended'));
+      });
+    }
+  };
+})();
+
 /* ============ 3. home placement ============ */
 /* renderHome() rebuilds page two, which drops the v5 photo widget; put it back */
 function ensurePhotoWidget(){
@@ -666,11 +984,12 @@ function placeMemos(){
 
 /* ============ 4. what's new + version ============ */
 function whatsNew6(){
-  OS.sheet('<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 6.0</h3>' +
-    '<p>اللي اتضاف فوق 5.0:</p>' +
-    '<div class="v5-new__row"><b>Voice Memos</b><span>تطبيق جديد بيسجّل بصوتك فعلاً من ميكروفون التلفون، وبيتشغّل جوه التطبيق. التسجيل بيتحفظ على جهازك.</span></div>' +
-    '<div class="v5-new__row"><b>محرّر صور</b><span>من Photos ← تحرير: تدوير، قص مربع، فلتر، وبعدها تعيينها خلفية على طول.</span></div>' +
-    '<div class="v5-new__row"><b>تنظيم أحسن</b><span>الأيقونات الجديدة بتتحط على الصفحة التانية لوحدها، مفيش زحمة على الأولى.</span></div>' +
+  OS.sheet('<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 7.0</h3>' +
+    '<p>اللي اتضاف فوق 6.0:</p>' +
+    '<div class="v5-new__row"><b>حذف التطبيقات</b><span>اضغط مطوّل على أي أيقونة، اختار حذف التطبيق، وأكّد. بيرجع تاني من الإعدادات ← التطبيقات المحذوفة.</span></div>' +
+    '<div class="v5-new__row"><b>تطبيق التليفون</b><span>مفاتيح، مكالمات أخيرة، جهات اتصال ومفضلة. وشاشة مكالمة فيها كتم ومكبر ولوحة وتعليق وإنهاء، وكلها شغالة.</span></div>' +
+    '<div class="v5-new__row"><b>اللغة</b><span>من الإعدادات: العربية الفصحى أو English، والاختيار بيفضل محفوظ.</span></div>' +
+    '<div class="v5-new__row"><b>من 6.0</b><span>Voice Memos بيسجّل من الميكروفون، ومحرّر صور بتدوير وقص وفلاتر وتعيين خلفية.</span></div>' +
     '<button class="v4-done" data-close="1">تمام</button></div>');
 }
 document.addEventListener('click', e => {
@@ -681,15 +1000,15 @@ document.addEventListener('click', e => {
 }, true);
 (function version(){
   const sub = document.querySelector('.boot__sub');
-  if(sub) sub.textContent = 'الإصدار 6.0';
+  if(sub) sub.textContent = 'الإصدار 7.0';
 })();
 
 function start(){
   try{ placeMemos(); }catch(e){}
   try{ addEditorButton(); ensurePhotoWidget(); }catch(e){}
-  if(!V.welcome6){
-    V.welcome6 = true; saveV();
-    setTimeout(() => OS.notify({appId:'memos', app:'NOVA 6', title:'6.0 نزل', body:'تطبيق Voice Memos بيسجّل بصوتك، ومحرّر صور جديد في Photos.'}), 2800);
+  if(!V.welcome7){
+    V.welcome7 = true; saveV();
+    setTimeout(() => OS.notify({appId:'phone', app:'NOVA 7', title:'7.0 نزل', body:'حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.'}), 2800);
   }
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
