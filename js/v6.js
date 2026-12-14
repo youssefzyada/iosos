@@ -707,6 +707,25 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   const setHidden = h => OS.lsSet(KEY, h);
   const saveHome = () => OS.lsSet('nova.home.v3', OS.home);
   let swallow = false;
+  function styles(){
+    if($('v7-alert-style')) return;
+    const st = document.createElement('style');
+    st.id = 'v7-alert-style';
+    st.textContent =
+      '.v6-del-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.42);display:grid;place-items:center;padding:22px}' +
+      '.v6-alert{width:272px;background:rgba(44,44,46,.98);border-radius:14px;overflow:hidden;color:#fff;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.55)}' +
+      '.v6-alert__title{padding:18px 16px 4px;font-size:16.5px;font-weight:600}' +
+      '.v6-alert__msg{padding:0 16px 16px;font-size:13px;line-height:1.55;color:#b0b0b6}' +
+      '.v6-alert__btns{display:flex;border-top:1px solid rgba(255,255,255,.14)}' +
+      '.v6-alert__btns button{flex:1;padding:13px 4px;background:transparent;border:0;color:#0a84ff;font-size:16.5px;font-family:inherit}' +
+      '.v6-alert__btns button+button{border-left:1px solid rgba(255,255,255,.14)}' +
+      '.v6-alert__btns button.red{color:#ff453a;font-weight:600}' +
+      '.v6-alert__btns button:active{background:rgba(255,255,255,.08)}' +
+      'html,body,body *{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+      'input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;-moz-user-select:text;user-select:text;-webkit-touch-callout:default}' +
+      '.v6-del-card{width:100%;max-width:330px;background:#1c1c1e;border-radius:18px;overflow:hidden;color:#fff}';
+    document.head.appendChild(st);
+  }
   function close(){ const o = document.querySelector('.v6-del-ov'); if(o) o.remove(); }
   function sheet(html){
     close();
@@ -715,23 +734,33 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     document.body.appendChild(ov);
     return ov;
   }
+  function T(ar, en){ return (OS.v6 && OS.v6.lang && OS.v6.lang() === 'en') ? en : ar; }
+  function alertBox(title, msg, okLabel, onOk){
+    styles();
+    close();
+    const ov = el('<div class="v6-del-ov"><div class="v6-alert">' +
+      '<div class="v6-alert__title">' + title + '</div>' +
+      (msg ? '<div class="v6-alert__msg">' + msg + '</div>' : '') +
+      '<div class="v6-alert__btns"><button data-a="no">' + T('إلغاء','Cancel') + '</button>' +
+      '<button class="red" data-a="yes">' + okLabel + '</button></div></div></div>');
+    ov.addEventListener('click', e => { if(e.target === ov) close(); });
+    document.body.appendChild(ov);
+    ov.querySelector('[data-a="no"]').addEventListener('click', close);
+    ov.querySelector('[data-a="yes"]').addEventListener('click', () => { close(); onOk(); });
+    return ov;
+  }
   function menu(id){
     const app = window.appById(id); if(!app) return;
-    if(id === 'settings'){ OS.toast('الإعدادات مينفعش تتحذف'); return; }
-    const ov = sheet('<div class="v6-del-name">' + esc(app.ar || app.name) + '</div>' +
-      '<button class="v6-del-red" data-a="del">حذف التطبيق</button>' +
-      '<button data-a="cancel">إلغاء</button>');
-    ov.querySelector('[data-a="cancel"]').addEventListener('click', close);
-    ov.querySelector('[data-a="del"]').addEventListener('click', () => confirmDelete(id));
-  }
-  function confirmDelete(id){
-    const app = window.appById(id); if(!app) return;
-    const ov = sheet('<div class="v6-del-name">حذف «' + esc(app.ar || app.name) + '»؟</div>' +
-      '<div class="v6-del-sub">هيتشال من الشاشة الرئيسية. تقدر ترجّعه من الإعدادات ← التطبيقات المحذوفة.</div>' +
-      '<button class="v6-del-red" data-a="yes">حذف</button>' +
-      '<button data-a="no">إلغاء</button>');
-    ov.querySelector('[data-a="no"]').addEventListener('click', close);
-    ov.querySelector('[data-a="yes"]').addEventListener('click', () => { close(); remove(id); });
+    if(id === 'settings'){
+      alertBox(T('لا يمكن حذف الإعدادات','Settings cannot be deleted'),
+        T('الإعدادات هي المكان الذي تسترجع منه التطبيقات المحذوفة.','Settings is where deleted apps are restored from.'),
+        T('حسناً','OK'), () => {});
+      return;
+    }
+    alertBox(T('حذف «','Delete “') + esc(app.ar || app.name) + T('»؟','”?'),
+      T('هيتم حذف التطبيق من الشاشة الرئيسية. يمكنك استرجاعه من الإعدادات ← التطبيقات المحذوفة.',
+        'The app will be removed from the home screen. You can restore it from Settings → Deleted apps.'),
+      T('حذف','Delete'), () => remove(id));
   }
   function remove(id){
     const app = window.appById(id);
@@ -1067,7 +1096,7 @@ function whatsNew6(){
   const orig = OS.sheet;
   if(!orig) return;
   OS.sheet = function(html){
-    if(/NOVA\s*5\.0/.test(String(html || ''))) return orig.call(this, v7SheetHtml());
+    if(/NOVA\s*[45]\.0/.test(String(html || ''))) return orig.call(this, v7SheetHtml());
     return orig.apply(this, arguments);
   };
 })();
