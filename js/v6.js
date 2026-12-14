@@ -305,6 +305,74 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   };
 })();
 
+/* ============ 2d. Stocks: render inside the normal app shell ============ */
+(function stocksFix(){
+  const navBar = NOVA.navBar;
+  const EQ = [
+    {sym:'AAPL', name:'Apple', px:284.31, chg:1.24, seed:3},
+    {sym:'MSFT', name:'Microsoft', px:512.88, chg:-0.42, seed:7},
+    {sym:'NVDA', name:'NVIDIA', px:196.04, chg:2.87, seed:11},
+    {sym:'TSLA', name:'Tesla', px:441.62, chg:-1.85, seed:5},
+    {sym:'^CASE30', name:'EGX 30', px:38214.7, chg:0.63, seed:9},
+    {sym:'^GSPC', name:'S&P 500', px:6842.19, chg:0.31, seed:13}
+  ];
+  const NAMES = {bitcoin:'Bitcoin', ethereum:'Ethereum', solana:'Solana', binancecoin:'BNB'};
+  const SYMS = {bitcoin:'BTC', ethereum:'ETH', solana:'SOL', binancecoin:'BNB'};
+  function spark(seed, up){
+    const n = 26, pts = [];
+    let v = 50;
+    for(let i = 0; i < n; i++){
+      v += Math.sin((i + seed) * 1.7) * 6 + Math.sin((i + seed) * 0.6) * 4 + (up ? 0.9 : -0.7);
+      pts.push(Math.max(6, Math.min(94, v)));
+    }
+    const d = pts.map((q, i) => (i ? 'L' : 'M') + (i / (n - 1) * 100).toFixed(1) + ' ' + (100 - q).toFixed(1)).join(' ');
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="' +
+      (up ? '#32d74b' : '#ff453a') + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  const money = v => (typeof v === 'number' && isFinite(v)) ? (v >= 1000 ? v.toLocaleString('en-US', {maximumFractionDigits:0}) : v.toFixed(2)) : '--';
+  IMPL.stocks = function(host){
+    const L = window.LIVE || {};
+    function rows(){
+      const crypto = (L.crypto || []).map((c, i) => ({
+        sym: SYMS[c.id] || String(c.id || '').slice(0, 4).toUpperCase(),
+        name: NAMES[c.id] || c.id,
+        px: c.usd, chg: c.chg || 0, real: true, seed: i * 4 + 2
+      }));
+      return crypto.concat(EQ);
+    }
+    function render(){
+      if(!host.isConnected) return;
+      const list = rows();
+      const live = (L.crypto || []).length > 0;
+      host.innerHTML = '<div class="app">' + navBar('Stocks', {big:true}) +
+        '<div class="app__body"><div class="stk"><div class="stk__head"><h1>Stocks</h1>' +
+        '<p>' + (live ? 'أسعار الكريبتو حقيقية من CoinGecko' : 'بيتم تحميل الأسعار...') + '</p></div>' +
+        '<div class="stk__list">' + list.map(r => {
+          const up = (r.chg || 0) >= 0;
+          return '<button class="stk__row" data-s="' + esc(r.sym) + '"><div class="stk__sym"><b>' + esc(r.sym) + '</b><span>' + esc(r.name) + '</span></div>' +
+            '<div class="stk__spark">' + spark(r.seed, up) + '</div>' +
+            '<div class="stk__px"><b>' + money(r.px) + '</b>' +
+            '<span class="' + (up ? 'up' : 'down') + '">' + (up ? '+' : '') + (r.chg || 0).toFixed(2) + '%' +
+            (r.real ? '<i class="stk__badge">LIVE</i>' : '') + '</span></div></button>';
+        }).join('') + '</div></div></div></div>';
+      host.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => {
+        const r = list.find(x => x.sym === b.dataset.s);
+        if(!r) return;
+        OS.sheet('<div class="sheet__grab"></div><h3>' + esc(r.sym) + ' · ' + esc(r.name) + '</h3>' +
+          '<p style="font-size:30px;color:#fff;margin-top:8px">' + money(r.px) + ' USD</p>' +
+          '<p class="' + ((r.chg || 0) >= 0 ? 'up' : 'down') + '" style="font-size:14px">' +
+          ((r.chg || 0) >= 0 ? '+' : '') + (r.chg || 0).toFixed(2) + '% خلال ٢٤ ساعة</p>' +
+          '<div class="stk__chart">' + spark(r.seed, (r.chg || 0) >= 0) + '</div>' +
+          '<p style="margin-top:10px">' + (r.real ? 'السعر ده حقيقي وجاي من CoinGecko دلوقتي.' : 'الأسهم دي بيانات توضيحية جوه البروتوتايب، مش أسعار حقيقية.') + '</p>' +
+          '<div class="sheet__btns"><button data-close>تم</button></div>');
+      }));
+    }
+    try{ render(); }catch(e){}
+    try{ if(L.loadCrypto) L.loadCrypto(); }catch(e){}
+    try{ if(L.on) L.on(() => { try{ render(); }catch(e){} }); }catch(e){}
+  };
+})();
+
 /* ============ 3. home placement ============ */
 /* renderHome() rebuilds page two, which drops the v5 photo widget; put it back */
 function ensurePhotoWidget(){
