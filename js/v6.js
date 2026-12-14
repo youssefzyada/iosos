@@ -526,7 +526,6 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     OS.lsSet(KEY, LANG);
     try{
       document.documentElement.lang = LANG === 'en' ? 'en' : 'ar';
-      document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl';
       document.body.classList.toggle('v6-lang-en', LANG === 'en');
     }catch(e){}
     apply();
@@ -583,8 +582,54 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   OS.v6 = OS.v6 || {};
   OS.v6.lang = () => LANG;
   OS.v6.setLang = setLang;
-  try{ document.documentElement.lang = LANG === 'en' ? 'en' : 'ar'; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; }catch(e){}
+  try{ document.documentElement.lang = LANG === 'en' ? 'en' : 'ar'; }catch(e){}
   if(LANG !== 'ar') setTimeout(() => { try{ apply(); }catch(e){} }, 400);
+})();
+
+/* ============ 2g. the home screen can never come up empty ============ */
+(function homeGuard(){
+  function visibleFirstPage(){
+    const pages = OS.home && Array.isArray(OS.home.pages) ? OS.home.pages : [];
+    const first = pages[0] || [];
+    let n = 0;
+    first.forEach(it => {
+      if(it && typeof it === 'object' && it.folder) n++;
+      else if(window.appById && window.appById(it)) n++;
+    });
+    return n;
+  }
+  function rebuild(){
+    const all = (window.ALL_APPS || []).map(a => a.id);
+    if(!all.length) return false;
+    const dock = (OS.home && Array.isArray(OS.home.dock)) ? OS.home.dock.slice() : ['phone', 'safari', 'messages', 'music'];
+    const hide = new Set(OS.v6 && OS.v6.hiddenApps ? OS.v6.hiddenApps() : []);
+    const dockSet = new Set(dock);
+    const grid = all.filter(id => !dockSet.has(id) && !hide.has(id));
+    if(!grid.length) return false;
+    const p0 = grid.slice(0, 20);
+    const p1 = grid.slice(20);
+    OS.home.pages = p1.length ? [p0, p1] : [p0];
+    if(!Array.isArray(OS.home.dock) || !OS.home.dock.length) OS.home.dock = dock;
+    OS.lsSet('nova.home.v3', OS.home);
+    if(OS.renderHome) OS.renderHome();
+    return true;
+  }
+  function check(){
+    try{
+      if(!OS.home) return;
+      if(visibleFirstPage() > 0) return;
+      const pages = OS.home.pages;
+      const raw = Array.isArray(pages) ? pages.reduce((n, p) => n + (Array.isArray(p) ? p.length : 0), 0) : 0;
+      rebuild();
+      if(raw === 0 && OS.toast) { /* silent: user just sees the apps */ }
+    }catch(e){}
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(check, 60));
+  else setTimeout(check, 60);
+  setTimeout(check, 900);
+  setTimeout(check, 2000);
+  OS.v6 = OS.v6 || {};
+  OS.v6.rebuildHome = rebuild;
 })();
 
 /* ============ 3. home placement ============ */
