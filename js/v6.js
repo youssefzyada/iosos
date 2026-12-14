@@ -230,10 +230,12 @@ function relabel(){
     if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7') h.textContent = 'NOVA 7.1';
   });
   document.querySelectorAll('[data-v4cc="nova"] span').forEach(sp => {
-    if(/^NOVA/.test(sp.textContent.trim())) sp.textContent = 'NOVA 7.1';
+    const cur = sp.textContent.trim();
+    if(/^NOVA/.test(cur) && cur !== 'NOVA 7.1') sp.textContent = 'NOVA 7.1';
   });
   document.querySelectorAll('.home__hint').forEach(h => {
-    if(h.textContent.indexOf('NOVA 7.1') < 0) h.textContent = h.textContent.trim() + ' · NOVA 7.1';
+    const txt = h.textContent;
+    if(txt.indexOf('NOVA 7.1') < 0 && txt.trim()) h.textContent = txt.trim() + ' · NOVA 7.1';
   });
 }
 new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
