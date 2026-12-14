@@ -766,6 +766,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
       if((m = f.match(/^([\d.]+) كم$/))) return m[1] + ' km';
       if((m = f.match(/^([\d.]+) م$/))) return m[1] + ' m';
       if((m = f.match(/^([\d.]+) كم\/س$/))) return m[1] + ' km/h';
+      if(f.indexOf('· ') === 0){ const inner = map(f.slice(2)); if(inner) return '· ' + inner; }
       if(f.length > 18 && f.slice(-18) === ' اتفتح في تاب جديد') return f.slice(0, -18) + ' opened in a new tab';
       return null;
     }
