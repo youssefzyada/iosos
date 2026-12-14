@@ -658,6 +658,43 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
      'Type a reminder above and press Add, and it stays saved.'],
     ['+0.31% خلال ٢٤ ساعة', '+0.31% in 24 hours']
   );
+  /* ---- Clock: the offset label was computed from clock strings without handling the
+     midnight wrap, so Tokyo showed -17 h instead of +7 h and Dubai -22 h instead of +2 h.
+     Recompute it from the rendered times and only touch the label when the number changed. ---- */
+  (function clockOffsets(){
+    const orig = IMPL.clock;
+    if(typeof orig !== 'function') return;
+    IMPL.clock = function(host, app){
+      const r = orig.call(this, host, app);
+      try{
+        const list = host.querySelector('#clkList');
+        const big = host.querySelector('#clkBig');
+        if(!list || !big) return r;
+        const parse = s => { const m = String(s || '').match(/(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+        const fix = () => {
+          const here = parse(big.textContent);
+          if(here === null) return;
+          list.querySelectorAll('.clock__row').forEach(row => {
+            const span = row.querySelector('span'), i = row.querySelector('i');
+            if(!span || !i) return;
+            const there = parse(i.textContent);
+            if(there === null) return;
+            let diff = Math.round((there - here) / 60);
+            if(diff > 12) diff -= 24;
+            if(diff < -12) diff += 24;
+            if(row.dataset.off === String(diff)) return;
+            row.dataset.off = String(diff);
+            span.textContent = diff === 0 ? 'نفس التوقيت' : (diff > 0 ? '+' + diff : diff) + ' س';
+          });
+        };
+        fix();
+        const mo = new MutationObserver(() => { try{ fix(); }catch(e){} });
+        mo.observe(list, {childList:true, subtree:true});
+      }catch(e){}
+      return r;
+    };
+  })();
+
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
