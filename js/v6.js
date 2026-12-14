@@ -227,15 +227,15 @@ function addEditorButton(){
 function relabel(){
   document.querySelectorAll('.listhead').forEach(h => {
     const v = h.textContent.trim();
-    if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7') h.textContent = 'NOVA 7.1';
+    if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7' || v === 'NOVA 7.1') h.textContent = 'NOVA 27';
   });
   document.querySelectorAll('[data-v4cc="nova"] span').forEach(sp => {
     const cur = sp.textContent.trim();
-    if(/^NOVA/.test(cur) && cur !== 'NOVA 7.1') sp.textContent = 'NOVA 7.1';
+    if(/^NOVA/.test(cur) && cur !== 'NOVA 27') sp.textContent = 'NOVA 27';
   });
   document.querySelectorAll('.home__hint').forEach(h => {
     const txt = h.textContent;
-    if(txt.indexOf('NOVA 7.1') < 0 && txt.trim()) h.textContent = txt.trim() + ' · NOVA 7.1';
+    if(txt.indexOf('NOVA 27') < 0 && txt.trim()) h.textContent = txt.trim() + ' · NOVA 27';
   });
 }
 new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
@@ -738,11 +738,28 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['• بطارية وشبكة من المتصفح نفسه', '• Battery and network straight from the browser'],
     ['جرّبها على الموبايل وقولي رأيك.', 'Try it on your phone and tell me what you think.']
   );
+  PAIRS.push(
+    ['اللي اتضاف في النسخة دي:', 'What this version adds:'],
+    ['الإصدار 27', 'Version 27'],
+    ['النسخة بقت رقمها 27، زي نسخة الكمبيوتر.', 'The build number is now 27, the same as the desktop build.'],
+    ['واجهة مترجمة', 'Translated interface'],
+    ['معظم التطبيقات بقت بتتحول للإنجليزي بالكامل من الإعدادات: الطقس، الكتب، الصحة، المحفظة، التيرمنال، الخرايط، الساعة، الكاميرا، التليفون، الملفات، والإعدادات.',
+     'Most apps now switch fully to English from Settings: Weather, Books, Health, Wallet, Terminal, Maps, Clock, Camera, Phone, Files and Settings.'],
+    ['وضع ليلي', 'Dark mode'],
+    ['كل الشاشات بتتقلب مع الوضع الليلي، والخلفية بتخفت زي iOS.',
+     'Every screen flips with dark mode, and the wallpaper dims the way iOS does.'],
+    ['إصلاحات', 'Fixes'],
+    ['حذف الملفات بقى شغال، التذكيرات بتضيف وتعدّل، ومعادلة فروق التوقيت في الساعة اتصلحت.',
+     'File deletion works, Reminders add and edit, and the Clock time-offset maths is fixed.'],
+    ['27 نزل', '27 is out'],
+    ['النسخة بقت 27. واجهة مترجمة، وضع ليلي لكل الشاشات، وإصلاحات في الملفات والتذكيرات والساعة.',
+     'The build is now 27. Translated interface, dark mode on every screen, and fixes to Files, Reminders and Clock.']
+  );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
     const raw = String(text || '');
-    const s = raw.trim();
+    const s = raw.trim().replace(/[\u200e\u200f\u061c\u200b\ufeff]/g, '');
     if(!s) return null;
     if(LANG === 'en'){
       const f = C2F[s] || s;
@@ -797,7 +814,9 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
       const t = n.nodeValue;
       const out = map(t);
       if(out && out !== t){
-        n.nodeValue = t.replace(t.trim(), out);
+        const lead = (t.match(/^\s*/) || [''])[0];
+        const trail = (t.match(/\s*$/) || [''])[0];
+        n.nodeValue = lead + out + trail;
         continue;
       }
       if(t.indexOf('\n') > -1){
@@ -1474,8 +1493,12 @@ function placeMemos(){
 
 /* ============ 4. what's new + version ============ */
 function v7SheetHtml(){
-  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 7.1</h3>' +
-    '<p>اللي اتضاف فوق 6.0:</p>' +
+  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 27</h3>' +
+    '<p>اللي اتضاف في النسخة دي:</p>' +
+    '<div class="v5-new__row"><b>الإصدار 27</b><span>النسخة بقت رقمها 27، زي نسخة الكمبيوتر.</span></div>' +
+    '<div class="v5-new__row"><b>واجهة مترجمة</b><span>معظم التطبيقات بقت بتتحول للإنجليزي بالكامل من الإعدادات: الطقس، الكتب، الصحة، المحفظة، التيرمنال، الخرايط، الساعة، الكاميرا، التليفون، الملفات، والإعدادات.</span></div>' +
+    '<div class="v5-new__row"><b>وضع ليلي</b><span>كل الشاشات بتتقلب مع الوضع الليلي، والخلفية بتخفت زي iOS.</span></div>' +
+    '<div class="v5-new__row"><b>إصلاحات</b><span>حذف الملفات بقى شغال، التذكيرات بتضيف وتعدّل، ومعادلة فروق التوقيت في الساعة اتصلحت.</span></div>' +
     '<div class="v5-new__row"><b>حذف التطبيقات</b><span>اضغط مطوّل على أي أيقونة، اختار حذف التطبيق، وأكّد. بيرجع تاني من الإعدادات ← التطبيقات المحذوفة.</span></div>' +
     '<div class="v5-new__row"><b>تطبيق التليفون</b><span>مفاتيح، مكالمات أخيرة، جهات اتصال ومفضلة. وشاشة مكالمة فيها كتم ومكبر ولوحة وتعليق وإنهاء، وكلها شغالة.</span></div>' +
     '<div class="v5-new__row"><b>اللغة</b><span>من الإعدادات: العربية الفصحى أو English، والاختيار بيفضل محفوظ.</span></div>' +
@@ -1501,7 +1524,7 @@ document.addEventListener('click', e => {
 }, true);
 (function version(){
   const sub = document.querySelector('.boot__sub');
-  if(sub) sub.textContent = 'الإصدار 7.1';
+  if(sub) sub.textContent = 'الإصدار 27';
 })();
 
 function start(){
@@ -1509,7 +1532,7 @@ function start(){
   try{ addEditorButton(); ensurePhotoWidget(); }catch(e){}
   if(!V.welcome7){
     V.welcome7 = true; saveV();
-    setTimeout(() => OS.notify({appId:'phone', app:'NOVA 7', title:'7.1 نزل', body:'حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.'}), 2800);
+    setTimeout(() => OS.notify({appId:'phone', app:'NOVA 27', title:'27 نزل', body:'النسخة بقت 27. واجهة مترجمة، وضع ليلي لكل الشاشات، وإصلاحات في الملفات والتذكيرات والساعة.'}), 2800);
   }
 }
 /* ============ 2k. dark mode dims the wallpaper like iOS does ============ */
