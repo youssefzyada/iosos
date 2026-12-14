@@ -226,7 +226,14 @@ function addEditorButton(){
 }
 function relabel(){
   document.querySelectorAll('.listhead').forEach(h => {
-    if(h.textContent.trim() === 'NOVA 5' || h.textContent.trim() === 'NOVA 6') h.textContent = 'NOVA 7';
+    const v = h.textContent.trim();
+    if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7') h.textContent = 'NOVA 7.1';
+  });
+  document.querySelectorAll('[data-v4cc="nova"] span').forEach(sp => {
+    if(/^NOVA/.test(sp.textContent.trim())) sp.textContent = 'NOVA 7.1';
+  });
+  document.querySelectorAll('.home__hint').forEach(h => {
+    if(h.textContent.indexOf('NOVA 7.1') < 0) h.textContent = h.textContent.trim() + ' · NOVA 7.1';
   });
 }
 new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
@@ -424,7 +431,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     'اللي جديد في 4.0': 'الجديد في 4.0',
     '- بلور حقيقي في Control Center · - بيانات حقيقية: بطارية، طقس، خرايط': '- تمويه حقيقي في مركز التحكم · - بيانات حقيقية: البطارية والطقس والخرائط',
     'البطارية والشبكة والطقس والخرايط بيانات حقيقية': 'البطارية والشبكة والطقس والخرائط بيانات حقيقية',
-    '7.0 نزل · حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.': '7.0 متاح · حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربية فصحى أو إنجليزية.',
+    '7.1 نزل · حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.': '7.1 متاح · حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربية فصحى أو إنجليزية.',
     'حول الجهاز': 'حول الجهاز',
     'رمز القفل': 'رمز القفل'
   };
@@ -1044,15 +1051,26 @@ function placeMemos(){
 }
 
 /* ============ 4. what's new + version ============ */
-function whatsNew6(){
-  OS.sheet('<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 7.0</h3>' +
+function v7SheetHtml(){
+  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 7.1</h3>' +
     '<p>اللي اتضاف فوق 6.0:</p>' +
     '<div class="v5-new__row"><b>حذف التطبيقات</b><span>اضغط مطوّل على أي أيقونة، اختار حذف التطبيق، وأكّد. بيرجع تاني من الإعدادات ← التطبيقات المحذوفة.</span></div>' +
     '<div class="v5-new__row"><b>تطبيق التليفون</b><span>مفاتيح، مكالمات أخيرة، جهات اتصال ومفضلة. وشاشة مكالمة فيها كتم ومكبر ولوحة وتعليق وإنهاء، وكلها شغالة.</span></div>' +
     '<div class="v5-new__row"><b>اللغة</b><span>من الإعدادات: العربية الفصحى أو English، والاختيار بيفضل محفوظ.</span></div>' +
     '<div class="v5-new__row"><b>من 6.0</b><span>Voice Memos بيسجّل من الميكروفون، ومحرّر صور بتدوير وقص وفلاتر وتعيين خلفية.</span></div>' +
-    '<button class="v4-done" data-close="1">تمام</button></div>');
+    '<button class="v4-done" data-close="1">تمام</button></div>';
 }
+function whatsNew6(){
+  OS.sheet(v7SheetHtml());
+}
+(function onlyV7Sheet(){
+  const orig = OS.sheet;
+  if(!orig) return;
+  OS.sheet = function(html){
+    if(/NOVA\s*5\.0/.test(String(html || ''))) return orig.call(this, v7SheetHtml());
+    return orig.apply(this, arguments);
+  };
+})();
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-v4open="new"]');
   if(!r) return;
@@ -1061,7 +1079,7 @@ document.addEventListener('click', e => {
 }, true);
 (function version(){
   const sub = document.querySelector('.boot__sub');
-  if(sub) sub.textContent = 'الإصدار 7.0';
+  if(sub) sub.textContent = 'الإصدار 7.1';
 })();
 
 function start(){
@@ -1069,7 +1087,7 @@ function start(){
   try{ addEditorButton(); ensurePhotoWidget(); }catch(e){}
   if(!V.welcome7){
     V.welcome7 = true; saveV();
-    setTimeout(() => OS.notify({appId:'phone', app:'NOVA 7', title:'7.0 نزل', body:'حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.'}), 2800);
+    setTimeout(() => OS.notify({appId:'phone', app:'NOVA 7', title:'7.1 نزل', body:'حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.'}), 2800);
   }
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
