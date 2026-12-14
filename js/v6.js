@@ -695,6 +695,31 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     };
   })();
 
+  PAIRS.push(
+    ['ملاحظات على الأيقونات', 'Notes on the icons'],
+    ['مراجعة NOVA v3', 'NOVA v3 review'],
+    ['مراجعة تصميم الأيقونات · تجربة على 390×844 و 375×667 · نشر النسخة التالتة',
+     'Icon design review · tested at 390×844 and 375×667 · publish the third version'],
+    ['· مراجعة تصميم الأيقونات · تجربة على 390×844 و 375×667 · نشر النسخة التالتة',
+     '· Icon design review · tested at 390×844 and 375×667 · publish the third version'],
+    ['جيم', 'Gym'],
+    ['مكالمة بكرة', 'Call tomorrow'],
+    ['إيصال شراء', 'Purchase receipt'],
+    ['شكراً لشرائك.', 'Thank you for your purchase.'],
+    ['تحذير: رياح قوية الجمعة', 'Warning: strong winds Friday'],
+    ['متوقع رياح شمالية غربية بسرعة ٣٥ كم/س يوم الجمعة من ٢ الظهر لـ ٨ بالليل.',
+     'Northwest winds up to 35 km/h expected Friday from 2 PM to 8 PM.'],
+    ['شوف أكتر أغاني سمعتها في ٢٠٢٦.', 'See the songs you played most in 2026.'],
+    ['يوسف، النسخة التالتة اتنشرت على الرابط بتاعك.', 'Youssef, the third version is live on your link.'],
+    ['أضفنا TikTok وGmail وخرايط جوجل لمتجر NOVA.', 'We added TikTok, Gmail and Google Maps to the NOVA store.'],
+    ['هلا يوسف،', 'Hi Youssef,'], ['يوسف،', 'Youssef,'],
+    ['٣ تطبيقات جديدة', '3 new apps'],
+    ['2 جديد', '2 new'], ['2 أحداث', '2 events'],
+    ['اقرأ ١٥ دقيقة اليوم', 'Read 15 minutes today'],
+    ['٣ كتب في "بتقراها" دلوقتي', '3 books in "Reading now"'],
+    ['الغروب', 'Sunset'], ['الشروق', 'Sunrise'], ['رطوبة', 'Humidity'],
+    ['ممتاز', 'Good'], ['بيانات حقيقية من Open-Meteo', 'Real data from Open-Meteo']
+  );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
@@ -716,6 +741,13 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
       if((m = f.match(/^(.+) اتسطّب · هتلاقيه في الصفحة التانية\.$/))) return m[1] + ' installed · you will find it on the second page.';
       if((m = f.match(/^([+-]?\d+) س$/))) return m[1] + ' h';
       if((m = f.match(/^(\d+) د$/))) return m[1] + ' min';
+      const ar2en = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9' };
+      const digits = t2 => t2.replace(/[٠-٩]/g, c => ar2en[c]);
+      if((m = f.match(/^([٠-٩]{1,2}:[٠-٩]{2}) (ص|م)$/))) return digits(m[1]) + (m[2] === 'ص' ? ' AM' : ' PM');
+      if((m = f.match(/^([٠-٩]{1,2}:[٠-٩]{2})$/))) return digits(m[1]);
+      if((m = f.match(/^([\d.]+) كم$/))) return m[1] + ' km';
+      if((m = f.match(/^([\d.]+) م$/))) return m[1] + ' m';
+      if((m = f.match(/^([\d.]+) كم\/س$/))) return m[1] + ' km/h';
       if(f.length > 18 && f.slice(-18) === ' اتفتح في تاب جديد') return f.slice(0, -18) + ' opened in a new tab';
       return null;
     }
