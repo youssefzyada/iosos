@@ -714,7 +714,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
       if((m = f.match(/^ريح (.+)$/))) return 'Wind ' + m[1];
       if((m = f.match(/^ممتاز · (.+)$/))) return 'Good · ' + m[1];
       if((m = f.match(/^(.+) اتسطّب · هتلاقيه في الصفحة التانية\.$/))) return m[1] + ' installed · you will find it on the second page.';
-      if((m = f.match(/^(-?\d+) س$/))) return m[1] + ' h';
+      if((m = f.match(/^([+-]?\d+) س$/))) return m[1] + ' h';
       if((m = f.match(/^(\d+) د$/))) return m[1] + ' min';
       if(f.length > 18 && f.slice(-18) === ' اتفتح في تاب جديد') return f.slice(0, -18) + ' opened in a new tab';
       return null;
