@@ -621,6 +621,43 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['افتح موقع أو اكتب بحث', 'Open a site or search'],
     ['لو مفتحتش لوحدها، اضغط الزر', 'If it did not open on its own, press the button']
   );
+  PAIRS.push(
+    ['بيانات حقيقية من Open-Meteo · اتحدّثت الآن', 'Real data from Open-Meteo · updated just now'],
+    ['التالي', 'Next'], ['نفس التوقيت', 'Same time'],
+    ['لندن', 'London'], ['نيويورك', 'New York'], ['طوكيو', 'Tokyo'], ['دبي', 'Dubai'],
+    ['ساعة إيقاف', 'Stopwatch'], ['المؤقت', 'Timer'],
+    ['ديسمبر 2026', 'December 2026'], ['الاثنين، ١٤ ديسمبر', 'Monday, December 14'],
+    ['١٣ ديسمبر', 'December 13'], ['١٢ ديسمبر', 'December 12'],
+    ['الشاشة الرئيسية', 'Home Screen'], ['الملفات على الجهاز', 'Files on this device'], ['المستخدم', 'User'],
+    ['تبديل', 'Flip'], ['مفيش كاميرا', 'No camera'],
+    ['الجهاز ده مش لاقي كاميرا متاحة.', 'This device has no camera available.'],
+    ['جرّب تاني', 'Try again'], ['مفيش تسجيلات لسه', 'No recordings yet'],
+    ['دوس الميكروفون واتكلم', 'Tap the microphone and talk'],
+    ['سجّل أول مذكرة صوتية من الزر فوق.', 'Record your first voice memo with the button above.'],
+    ['من غير إذن الميكروفون مفيش تسجيل', 'No recording without microphone permission'],
+    ['محوّل', 'Converter'], ['طول', 'Length'], ['وزن', 'Weight'], ['حرارة', 'Temperature'], ['بيانات', 'Data'],
+    ['كم', 'km'], ['سم', 'cm'], ['ميل', 'mi'], ['قدم', 'ft'], ['بوصة', 'in'],
+    ['1 م = 0.001 كم', '1 m = 0.001 km'],
+    ['أسعار الكريبتو حقيقية من CoinGecko', 'Crypto prices are real, from CoinGecko'],
+    ['الأسهم دي بيانات توضيحية جوه البروتوتايب، مش أسعار حقيقية.',
+     'These stocks are demo data inside the prototype, not real prices.'],
+    ['أضف', 'Add'], ['اتمسح الملف', 'File deleted'], ['اكتب حاجة الأول', 'Type something first'],
+    ['المفاتيح', 'Keypad'], ['الأخيرة', 'Recents'], ['جهات الاتصال', 'Contacts'], ['المفضلة', 'Favorites'],
+    ['مسح رقم', 'Clear number'], ['إضافة جهة اتصال', 'Add contact'],
+    ['اللغة', 'Language'], ['العربية', 'Arabic'],
+    ['التطبيقات المحذوفة', 'Deleted apps'], ['لا توجد تطبيقات محذوفة', 'No deleted apps'],
+    ['اختر صورة من صورك', 'Choose a photo'], ['تمام', 'OK'],
+    ['ارمي', 'Roll'], ['الشاشة دي بتبقى بيضا عشان تنوّر المكان.', 'This screen turns white to light up the place.'],
+    ['دوس في أي حاجة ترجع', 'Tap anywhere to go back'],
+    ['أي صورة تصوّرها بالكاميرا أو تختارها من معرضك هتظهر هنا.',
+     'Any photo you take with the camera or pick from your library shows up here.'],
+    ['افتح الكاميرا', 'Open camera'],
+    ['الصورة بتتحفظ على الجهاز ده بس، وبتفضل بعد ما تقفل الصفحة.',
+     'The photo is saved on this device only, and stays after you close the page.'],
+    ['اكتب تذكيراً فوق واضغط أضف، وسيبقى محفوظاً.',
+     'Type a reminder above and press Add, and it stays saved.'],
+    ['+0.31% خلال ٢٤ ساعة', '+0.31% in 24 hours']
+  );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
@@ -631,6 +668,17 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
       const f = C2F[s] || s;
       for(let i = 0; i < PAIRS.length; i++){ if(PAIRS[i][0] === f) return PAIRS[i][1]; }
       if(f.indexOf('افتح ') === 0) return 'Open ' + f.slice(5).trim();
+      let m;
+      if((m = f.match(/^النهاردة · (.+)$/))) return 'Today · ' + m[1];
+      if((m = f.match(/^أمس · (.+)$/))) return 'Yesterday · ' + m[1];
+      if((m = f.match(/^الغروب (.+)$/))) return 'Sunset ' + m[1];
+      if((m = f.match(/^الشروق (.+)$/))) return 'Sunrise ' + m[1];
+      if((m = f.match(/^رطوبة (.+)$/))) return 'Humidity ' + m[1];
+      if((m = f.match(/^ريح (.+)$/))) return 'Wind ' + m[1];
+      if((m = f.match(/^ممتاز · (.+)$/))) return 'Good · ' + m[1];
+      if((m = f.match(/^(.+) اتسطّب · هتلاقيه في الصفحة التانية\.$/))) return m[1] + ' installed · you will find it on the second page.';
+      if((m = f.match(/^(-?\d+) س$/))) return m[1] + ' h';
+      if((m = f.match(/^(\d+) د$/))) return m[1] + ' min';
       if(f.length > 18 && f.slice(-18) === ' اتفتح في تاب جديد') return f.slice(0, -18) + ' opened in a new tab';
       return null;
     }
