@@ -610,6 +610,17 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     'دلوقتي': 'الآن'
   };
   Object.keys(C2F_EXTRA2).forEach(k => { C2F[k] = C2F_EXTRA2[k]; });
+
+  PAIRS.push(
+    ['مفضلة', 'Favorites'],
+    ['المفضلة دي مواقع حقيقية. أي واحدة بتفتح في تاب جديد في المتصفح، وتسجيل الدخول بيحصل هناك بأمان.',
+     'These favorites are real sites. Each one opens in a new browser tab, and signing in happens there securely.'],
+    ['المواقع زي Google وYouTube مش بتسمح إنها تتفتح جوه صفحة تانية، فهتفتح في تاب جديد والمتصفح هو اللي بيسألك على تسجيل الدخول. لو مفتحتش لوحدها، اضغط الزر.',
+     'Sites like Google and YouTube do not allow opening inside another page, so they open in a new tab and the browser asks you to sign in there. If it did not open on its own, press the button.'],
+    ['دوس على الزر لو مفتحش لوحده', 'Press the button if it did not open on its own'],
+    ['افتح موقع أو اكتب بحث', 'Open a site or search'],
+    ['لو مفتحتش لوحدها، اضغط الزر', 'If it did not open on its own, press the button']
+  );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
@@ -619,6 +630,8 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     if(LANG === 'en'){
       const f = C2F[s] || s;
       for(let i = 0; i < PAIRS.length; i++){ if(PAIRS[i][0] === f) return PAIRS[i][1]; }
+      if(f.indexOf('افتح ') === 0) return 'Open ' + f.slice(5).trim();
+      if(f.length > 18 && f.slice(-18) === ' اتفتح في تاب جديد') return f.slice(0, -18) + ' opened in a new tab';
       return null;
     }
     if(en2ar[s]) return en2ar[s];
@@ -637,6 +650,13 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
         n.nodeValue = t.replace(t.trim(), out);
       }
     }
+    if(!host.querySelectorAll) return;
+    host.querySelectorAll('[placeholder]').forEach(el => {
+      if(!el.hasAttribute('data-ar-ph')) el.setAttribute('data-ar-ph', el.getAttribute('placeholder') || '');
+      const ar = el.getAttribute('data-ar-ph');
+      const want = LANG === 'en' ? (map(ar) || ar) : ar;
+      if(want && el.getAttribute('placeholder') !== want) el.setAttribute('placeholder', want);
+    });
   }
   let t = null;
   const schedule = () => { if(t) return; t = setTimeout(() => { t = null; try{ apply(); }catch(e){} }, 120); };
