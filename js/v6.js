@@ -559,6 +559,57 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     'مفيش تطبيقات محذوفة': 'لا توجد تطبيقات محذوفة'
   };
   Object.keys(C2F_EXTRA).forEach(k => { C2F[k] = C2F_EXTRA[k]; });
+  PAIRS.push(
+    ['على مدار الساعة', 'Hourly'],
+    ['٧ أيام', '7 days'],
+    ['اليوم', 'Today'],
+    ['الثلاثاء', 'Tuesday'], ['الأربعاء', 'Wednesday'], ['الخميس', 'Thursday'],
+    ['الجمعة', 'Friday'], ['السبت', 'Saturday'], ['الأحد', 'Sunday'],
+    ['الشروق', 'Sunrise'], ['الغروب', 'Sunset'],
+    ['الإحساس', 'Feels like'], ['الريح', 'Wind'], ['كم/س', 'km/h'], ['شمال غرب', 'Northwest'],
+    ['جودة الهواء', 'Air quality'],
+    ['بيانات حقيقية من Open-Meteo · تحدّثت الآن', 'Real data from Open-Meteo · updated just now'],
+    ['مصر', 'Egypt'],
+    ['اقرأ ١٥ دقيقة اليوم', 'Read 15 minutes today'],
+    ['مكتبتك', 'Your library'], ['قيد القراءة', 'Reading now'],
+    ['الطريق إلى الشمس', 'The Road to the Sun'],
+    ['حكايات من الشارع', 'Stories from the Street'],
+    ['صندوق ألوان', 'A Box of Colours'],
+    ['حركة', 'Move'], ['تمرين', 'Exercise'], ['وقوف', 'Stand'], ['خطوات', 'Steps'],
+    ['هدف 10,000', 'Goal 10,000'], ['النبض', 'Heart rate'],
+    ['آخر قياس ٩:١٢', 'Last measured 9:12'],
+    ['الخطوات · ٧ أيام', 'Steps · 7 days'],
+    ['متوسط 6,910', 'Average 6,910'],
+    ['النوم · آخر ليلة', 'Sleep · last night'],
+    ['المحفظة', 'Wallet'], ['آخر العمليات', 'Recent transactions'],
+    ['مسح', 'Clear'],
+    ['اكتب help تشوف الأوامر. كل حاجة هنا حقيقية: الملفات بتتحفظ في الجهاز.', 'Type help to see the commands. Everything here is real: files are saved on the device.'],
+    ['تم تثبيت YouTube · ستجده في الصفحة الثانية.', 'YouTube installed · find it on the second page.'],
+    ['تم تثبيت Wikipedia · ستجده في الصفحة الثانية.', 'Wikipedia installed · find it on the second page.'],
+    ['برج القاهرة', 'Cairo Tower'], ['خان الخليلي', 'Khan el-Khalili'],
+    ['الحسين · سوق قديم', 'Al-Hussein · old market'],
+    ['المتحف المصري', 'The Egyptian Museum'],
+    ['التحرير · ميدان التحرير', 'Tahrir · Tahrir Square'],
+    ['كورنيش النيل', 'Nile Corniche'], ['جاردن سيتي', 'Garden City'],
+    ['سيتي ستارز', 'City Stars'], ['مدينة نصر · مول', 'Nasr City · mall'],
+    ['مطار القاهرة', 'Cairo Airport'], ['المطار · مبنى 3', 'Airport · Terminal 3'],
+    ['المتصفح رفض إذن الموقع', 'The browser denied location permission'],
+    ['ممتاز', 'Excellent'], ['جيد', 'Good'], ['سيئ', 'Poor'],
+    ['صافي', 'Clear'], ['غائم', 'Cloudy'], ['شبورة', 'Mist'],
+    ['مطر خفيف', 'Light rain'], ['مطر', 'Rain'], ['زخات مطر', 'Showers'],
+    ['رعد', 'Thunder'], ['تلج خفيف', 'Light snow']
+  );
+  const C2F_EXTRA2 = {
+    'النهاردة': 'اليوم',
+    'جودة الهوا': 'جودة الهواء',
+    'اتحدّثت الآن': 'تحدّثت الآن',
+    'بتقراها': 'قيد القراءة',
+    'اتسطّب': 'تم التثبيت',
+    'هتلاقيه': 'ستجده',
+    'الصفحة التانية': 'الصفحة الثانية',
+    'دلوقتي': 'الآن'
+  };
+  Object.keys(C2F_EXTRA2).forEach(k => { C2F[k] = C2F_EXTRA2[k]; });
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
