@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NOVA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="NOVA - a phone OS that runs in a browser tab.">
+<title>NOVA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230a84ff'/%3E%3Ctext x='32' y='45' font-family='Inter,Helvetica,sans-serif' font-size='32' font-weight='800' fill='%23fff' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/nova.css">
+</head>
+<body class="theme-light">
+
+<div class="stage">
+  <div class="device" id="device">
+    <div class="screen" id="screen">
+      <div class="wallpaper" id="wallpaper"></div>
+
+      <div class="statusbar" id="statusbar">
+        <div class="statusbar__left"><span id="sbTime">9:41</span></div>
+        <div class="statusbar__brand" id="sbBrand">NOVA</div>
+        <div class="statusbar__right" id="sbRight" title="Open Control Center">
+          <svg viewBox="0 0 18 12" class="sb-icon" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+          <svg viewBox="0 0 16 12" class="sb-icon" aria-hidden="true"><path d="M8 10.6a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/><path d="M8 2.4c2.3 0 4.4.9 6 2.4l-1.4 1.4A6.6 6.6 0 008 4.4c-1.8 0-3.4.7-4.6 1.8L2 4.8a8.6 8.6 0 016-2.4z"/><path d="M8 5.9c1.4 0 2.7.6 3.7 1.5l-1.4 1.4c-.6-.6-1.4-.9-2.3-.9s-1.7.3-2.3.9L4.3 7.4c1-.9 2.3-1.5 3.7-1.5z"/></svg>
+          <span class="battery"><span class="battery__fill" id="battFill"></span></span>
+        </div>
+      </div>
+
+      <main class="home" id="home">
+        <div class="home__pages" id="homePages"></div>
+        <div class="pager" id="pager"><i class="on"></i></div>
+        <div class="dock" id="dock"></div>
+      </main>
+
+      <section class="folder-view" id="folderView" aria-label="Folder">
+        <div class="folder-view__inner">
+          <div class="folder-view__name" id="folderName">Folder</div>
+          <div class="folder-view__grid" id="folderGrid"></div>
+        </div>
+      </section>
+
+      <section class="searchpanel" id="searchPanel" aria-label="Search">
+        <div class="searchpanel__bar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.3 4.3-1.6 1.6-4.3-4.3A7.5 7.5 0 1110.5 3zm0 2.2a5.3 5.3 0 100 10.6 5.3 5.3 0 000-10.6z"/></svg>
+          <input id="searchInput" type="search" inputmode="search" placeholder="دوّر على تطبيق" autocomplete="off" spellcheck="false">
+          <button id="searchCancel">إلغاء</button>
+        </div>
+        <div class="searchpanel__hint" id="searchHint">اكتب اسم تطبيق، أو اسحب لتحت في أي وقت.</div>
+        <div class="searchpanel__list" id="searchList"></div>
+      </section>
+
+      <section class="nc" id="notifCenter" aria-label="Notifications">
+        <div class="nc__head">
+          <b>الإشعارات</b>
+          <button id="ncClear">امسح الكل</button>
+        </div>
+        <div class="nc__list" id="ncList"></div>
+        <button class="nc__close" id="ncClose">تم</button>
+      </section>
+
+      <div class="banners" id="banners"></div>
+
+      <div class="appview" id="appview">
+        <div class="appview__inner" id="appviewInner"></div>
+      </div>
+
+      <div class="switcher" id="switcher"><div class="switcher__cards" id="switcherCards"></div></div>
+
+      <div class="cc-scrim" id="ccScrim"></div>
+      <section class="cc" id="cc" aria-label="Control Center">
+        <div class="cc__top">
+          <div class="cc__conn">
+            <button class="cc-tile" data-toggle="airplane" title="Airplane Mode">
+              <svg viewBox="0 0 24 24"><path d="M12 2c.8 0 1.4.6 1.4 1.4v5.9l6.2 3.7c.3.2.4.5.4.8v1.5c0 .4-.4.7-.8.6L13.4 14v4.1l2.3 1.7c.2.1.3.3.3.5v1.2c0 .4-.3.6-.6.5L12 21l-3.4 1c-.3.1-.6-.1-.6-.5v-1.2c0-.2.1-.4.3-.5l2.3-1.7V14l-5.8 1.9c-.4.1-.8-.2-.8-.6v-1.5c0-.3.1-.6.4-.8l6.2-3.7V3.4C10.6 2.6 11.2 2 12 2z"/></svg>
+              <span>Airplane</span>
+            </button>
+            <button class="cc-tile" data-toggle="wifi" title="Wi-Fi">
+              <svg viewBox="0 0 24 24"><path d="M12 18.5a1.9 1.9 0 100-3.8 1.9 1.9 0 000 3.8z"/><path d="M12 6.2c3 0 5.7 1.2 7.8 3.1l-1.8 1.9A8.6 8.6 0 0012 8.9c-2.3 0-4.4.9-6 2.3L4.2 9.3A11.2 11.2 0 0112 6.2z"/><path d="M12 10.7c1.8 0 3.5.7 4.8 1.9l-1.8 1.9a4.6 4.6 0 00-6 0l-1.8-1.9a7.2 7.2 0 014.8-1.9z"/></svg>
+              <span>Wi-Fi</span>
+            </button>
+            <button class="cc-tile" data-toggle="cell" title="Cellular">
+              <svg viewBox="0 0 24 24"><rect x="3" y="15" width="3.4" height="6" rx="1"/><rect x="8.2" y="11" width="3.4" height="10" rx="1"/><rect x="13.4" y="7" width="3.4" height="14" rx="1"/><rect x="18.6" y="3" width="3.4" height="18" rx="1"/></svg>
+              <span>Cellular</span>
+            </button>
+            <button class="cc-tile" data-toggle="bluetooth" title="Bluetooth">
+              <svg viewBox="0 0 24 24"><path d="M11.4 2.2l6 4.6c.4.3.4.9 0 1.2L13.2 12l4.2 4c.4.3.4.9 0 1.2l-6 4.6c-.5.4-1.2 0-1.2-.6v-6.9l-4 3.2-1.4-1.7 5.1-3.8-5.1-3.8 1.4-1.7 4 3.2V2.8c0-.6.7-1 1.2-.6zm1.4 4.3v3.2l2.2-1.6-2.2-1.6zm0 7.2v3.2l2.2-1.6-2.2-1.6z"/></svg>
+              <span>Bluetooth</span>
+            </button>
+          </div>
+          <div class="cc__media">
+            <div class="cc-music">
+              <div class="cc-music__art" id="ccArt"></div>
+              <div class="cc-music__meta"><b id="ccTrack">Midnight Drive</b><span id="ccArtist">Neon Cairo</span></div>
+            </div>
+            <div class="cc-music__btns">
+                <button data-media="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+                <button data-media="toggle" id="ccPlay" aria-label="Play/Pause"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+                <button data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="cc__sliders">
+          <div class="cc-slider" data-slider="brightness">
+            <div class="cc-slider__fill"></div>
+            <svg viewBox="0 0 24 24" class="cc-slider__icon"><circle cx="12" cy="12" r="4.2"/><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.9 1.9M17.3 17.3l1.9 1.9M19.2 4.8l-1.9 1.9M6.7 17.3l-1.9 1.9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </div>
+          <div class="cc-slider" data-slider="volume">
+            <div class="cc-slider__fill"></div>
+            <svg viewBox="0 0 24 24" class="cc-slider__icon"><path d="M4 9.5h3.2L12 5.2v13.6L7.2 14.5H4z"/><path d="M15.2 8.6a4.8 4.8 0 010 6.8M17.8 6a8.4 8.4 0 010 12" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="cc__tools">
+          <button class="cc-tool" data-tool="flashlight" title="Flashlight"><svg viewBox="0 0 24 24"><path d="M13.6 1.8L4.4 13.6h5.2l-1 8.6 9.4-12h-5.2z"/></svg></button>
+          <button class="cc-tool" data-tool="timer" title="Timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 9v4.4l3 1.8" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"/><path d="M9.4 2.4h5.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+          <button class="cc-tool" data-tool="calculator" title="Calculator"><svg viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="7" y="5.5" width="10" height="4" rx="1.2"/><circle cx="8.5" cy="13" r="1.3"/><circle cx="12" cy="13" r="1.3"/><circle cx="15.5" cy="13" r="1.3"/><circle cx="8.5" cy="17.5" r="1.3"/><circle cx="12" cy="17.5" r="1.3"/><circle cx="15.5" cy="17.5" r="1.3"/></svg></button>
+          <button class="cc-tool" data-tool="camera" title="Camera"><svg viewBox="0 0 24 24"><path d="M9 4h6l1.4 2H20a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h3.6z"/><circle cx="12" cy="13" r="4" fill="#000"/></svg></button>
+        </div>
+      </section>
+
+      <section class="lock" id="lock">
+        <div class="lock__top">
+          <div class="lock__brand">NOVA</div>
+          <div class="lock__date" id="lockDate">Monday, December 14</div>
+          <div class="lock__time" id="lockTime">9:41</div>
+          <div class="lock__greet" id="lockGreet">مساء الخير، يوسف</div>
+        </div>
+        <div class="lock__widgets">
+          <div class="lw"><div class="lw__k">BATTERY</div><div class="lw__v"><span class="lw__bar"><i id="lockBatt"></i></span><b id="lockBattPct">86%</b></div></div>
+          <div class="lw"><div class="lw__k">NEXT</div><div class="lw__v lw__v--sm"><b id="lockNext">—</b><span id="lockNextSub">مفيش تذكيرات</span></div></div>
+        </div>
+        <div class="lock__notifs" id="lockNotifs"></div>
+        <div class="lock__bottom">
+          <div class="lock__quick">
+            <button class="qbtn" data-lock="flashlight" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M13.6 1.8L4.4 13.6h5.2l-1 8.6 9.4-12h-5.2z"/></svg></button>
+            <button class="qbtn" data-lock="camera" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M9 4h6l1.4 2H20a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h3.6z"/><circle cx="12" cy="13" r="4" fill="#000"/></svg></button>
+          </div>
+          <div class="lock__hint" id="lockHint">Swipe up to open</div>
+        </div>
+      </section>
+
+      <div class="dimmer" id="dimmer"></div>
+      <div class="tint" id="tintLayer"></div>
+      <div class="homeindicator" id="homeIndicator" title="Home"></div>
+
+      <div class="boot" id="boot">
+        <div class="boot__logo">NOVA</div>
+        <div class="boot__sub">الإصدار 2.0</div>
+        <div class="boot__bar"><i></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/apps.js"></script>
+<script src="js/apps2.js"></script>
+<script src="js/apps3.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
