@@ -1350,6 +1350,15 @@ function start(){
   new MutationObserver(() => { try{ add(); }catch(e){} }).observe(document.body, {childList:true, subtree:true});
 })();
 
+/* ============ 2m. long English day names must not collide with the glyph ============ */
+(function wxLayout(){
+  const st = document.createElement('style');
+  st.textContent = '.wx__day b{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    'body.v6-lang-en .wx__day b{font-size:11.5px;letter-spacing:-.1px}' +
+    '.wx__day{column-gap:6px}';
+  document.head.appendChild(st);
+})();
+
 /* ============ 9. an app can never open blank or crash silently ============ */
 (function appSafetyNet(){
   const navBar = NOVA.navBar;
