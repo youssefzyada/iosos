@@ -720,6 +720,24 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['الغروب', 'Sunset'], ['الشروق', 'Sunrise'], ['رطوبة', 'Humidity'],
     ['ممتاز', 'Good'], ['بيانات حقيقية من Open-Meteo', 'Real data from Open-Meteo']
   );
+  PAIRS.push(
+    ['- بلور حقيقي في Control Center', '- Real blur in Control Center'],
+    ['- أنيميشن spring للتطبيقات', '- Spring animation for apps'],
+    ['- بيانات حقيقية: بطارية، طقس، خرايط', '- Real data: battery, weather, maps'],
+    ['فكرة سريعة', 'Quick idea'],
+    ['لوحة الطقس في شاشة القفل تاخد درجة الحرارة الحقيقية من open-meteo من غير مفتاح.',
+     'The lock screen weather tile takes the real temperature from open-meteo with no key.'],
+    ['بيانات الصحة هنا توضيحية جوه البروتوتايب. المتصفح مبيوصلش لحساسات الموبايل أو بيانات HealthKit.',
+     'Health data here is illustrative inside the prototype. The browser cannot reach the phone sensors or HealthKit data.'],
+    ['٧:١٠ ص · ٦س ٣٠د', '7:10 AM · 6h 30m'],
+    ['٦س ٣٠د', '6h 30m'],
+    ['اللي اتغير:', 'What changed:'],
+    ['• بلور حقيقي في Control Center ومركز الإشعارات', '• Real blur in Control Center and Notification Center'],
+    ['• أنيميشن spring للتطبيقات', '• Spring animation for apps'],
+    ['• طقس حقيقي للقاهرة + خرايط OpenStreetMap', '• Real Cairo weather + OpenStreetMap maps'],
+    ['• بطارية وشبكة من المتصفح نفسه', '• Battery and network straight from the browser'],
+    ['جرّبها على الموبايل وقولي رأيك.', 'Try it on your phone and tell me what you think.']
+  );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
@@ -765,6 +783,16 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
       const out = map(t);
       if(out && out !== t){
         n.nodeValue = t.replace(t.trim(), out);
+        continue;
+      }
+      if(t.indexOf('\n') > -1){
+        let changed = false;
+        const lines = t.split('\n').map(line => {
+          const o2 = map(line);
+          if(o2 && o2 !== line){ changed = true; return line.replace(line.trim(), o2); }
+          return line;
+        });
+        if(changed) n.nodeValue = lines.join('\n');
       }
     }
     if(!host.querySelectorAll) return;
