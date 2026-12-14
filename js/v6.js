@@ -781,6 +781,18 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['أحداث النهاردة', "Today's events"],
     ['مفيش أحداث النهاردة', 'No events today']
   );
+  PAIRS.push(
+    ['صندوق وارد تجريبي بيتحرك جوه NOVA. مفيش ربط بحساب بريد حقيقي، عشان كده مفيش إرسال بريد من هنا.',
+     'A demo inbox running inside NOVA. There is no real mail account connected, so no mail is sent from here.'],
+    ['كل تطبيق هنا بيفتح موقعه الحقيقي في تاب جديد، وتسجيل الدخول بيحصل عند الموقع نفسه.',
+     'Every app here opens its real site in a new tab, and signing in happens on the site itself.'],
+    ['التطبيقات اللي بتتحمّل هنا بتتسطّب جوه NOVA بس (بيتسجل في المتصفح)، مش على الموبايل.',
+     'Apps downloaded here install inside NOVA only (saved in the browser), not on the phone.'],
+    ['١٤ ديسمبر', 'December 14'],
+    ['اقرأ ١٥ دقيقة النهاردة', 'Read 15 minutes today'],
+    ['سارة حسن', 'Sara Hassan'], ['مريم', 'Maryam'],
+    ['الزمالك', 'Zamalek'], ['خان الخليلي', 'Khan el-Khalili'], ['المعادي', 'Maadi'], ['وسط البلد', 'Downtown']
+  );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
