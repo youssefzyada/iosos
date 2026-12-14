@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NOVA">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="NOVA 3 - a phone OS that runs in a browser tab.">
+<title>NOVA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%235b8dff'/%3E%3Cstop offset='1' stop-color='%236e3bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M20 44V20l24 24V20' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>window.__ERR=[];addEventListener('error',function(e){window.__ERR.push(String(e.message));if(document.title.indexOf('ERR')<0)document.title='ERR '+e.message;});</script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/nova.css">
+</head>
+<body class="theme-dark is-locked">
+
+<svg id="idefs" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="gSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".46" stop-color="#fff" stop-opacity=".07"/><stop offset=".52" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+  <linearGradient id="gSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e9ee"/><stop offset=".5" stop-color="#9b9ba1"/><stop offset="1" stop-color="#5c5c62"/></linearGradient>
+  <linearGradient id="gSlate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b5b61"/><stop offset="1" stop-color="#1c1c1f"/></linearGradient>
+  <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ec8ff"/><stop offset=".55" stop-color="#2a8cf6"/><stop offset="1" stop-color="#0b5ed7"/></linearGradient>
+  <linearGradient id="gSun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".6" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff8a00"/></linearGradient>
+  <linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ee27a"/><stop offset=".55" stop-color="#23c34e"/><stop offset="1" stop-color="#0e9b3c"/></linearGradient>
+  <linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b81"/><stop offset=".55" stop-color="#ff2d55"/><stop offset="1" stop-color="#c1003a"/></linearGradient>
+  <linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc14d"/><stop offset=".55" stop-color="#ff9f0a"/><stop offset="1" stop-color="#e06b00"/></linearGradient>
+  <linearGradient id="gYellow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe479"/><stop offset=".55" stop-color="#ffd60a"/><stop offset="1" stop-color="#f0a800"/></linearGradient>
+  <linearGradient id="gViolet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f8bff"/><stop offset=".55" stop-color="#5e5ce6"/><stop offset="1" stop-color="#3b39b8"/></linearGradient>
+  <linearGradient id="gTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff0e4"/><stop offset=".55" stop-color="#00c7be"/><stop offset="1" stop-color="#009a92"/></linearGradient>
+  <linearGradient id="gPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e3e8"/></linearGradient>
+  <linearGradient id="gInk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#0a0a0c"/></linearGradient>
+  <linearGradient id="gMap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7efc4"/><stop offset=".5" stop-color="#b6e3a8"/><stop offset="1" stop-color="#9ad6c6"/></linearGradient>
+  <linearGradient id="gBook" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb457"/><stop offset=".5" stop-color="#ff8a1f"/><stop offset="1" stop-color="#d95d00"/></linearGradient>
+  <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="gHeart" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ff7d95"/><stop offset=".6" stop-color="#ff2d55"/><stop offset="1" stop-color="#d1003b"/></radialGradient>
+  <radialGradient id="gLens" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#8fd6ff"/><stop offset=".42" stop-color="#2a3f6b"/><stop offset="1" stop-color="#05070d"/></radialGradient>
+  <radialGradient id="gBatt" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#7ef08b"/><stop offset="1" stop-color="#1cb84a"/></radialGradient>
+  <filter id="fSoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation=".7"/></filter>
+</defs></svg>
+
+<div class="stage">
+  <div class="device" id="device">
+    <div class="screen" id="screen">
+
+      <div class="wallpaper" id="wallpaper" data-wp="1">
+        <div class="wallpaper__mesh"></div>
+        <div class="wallpaper__bloom"></div>
+        <div class="wallpaper__grain"></div>
+      </div>
+
+      <div class="island" id="island" role="status">
+        <span class="island__lens"></span>
+        <span class="island__live" id="islandLive"></span>
+      </div>
+
+      <header class="statusbar" id="statusbar">
+        <div class="statusbar__l"><span id="sbTime">9:41</span></div>
+        <div class="statusbar__r" id="sbRight" title="Control Center">
+          <svg class="sb-signal" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8.2" width="3" height="3.8" rx="1"/><rect x="5" y="5.6" width="3" height="6.4" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0.4" width="3" height="11.6" rx="1"/></svg>
+          <svg class="sb-wifi" viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.1a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z"/><path d="M8 2.1c2.4 0 4.6 1 6.2 2.5l-1.5 1.5A6.7 6.7 0 008 4.2c-1.9 0-3.6.7-4.8 1.9L1.7 4.6A8.7 8.7 0 018 2.1z"/><path d="M8 5.8c1.5 0 2.8.6 3.8 1.5l-1.5 1.5a3.4 3.4 0 00-4.6 0L4.2 7.3A5.4 5.4 0 018 5.8z"/></svg>
+          <span class="batt" id="battEl"><i class="batt__fill" id="battFill"></i><svg class="batt__bolt" id="battBolt" viewBox="0 0 12 16" aria-hidden="true"><path d="M7.6 0L1 9h3.6L4 16l6.6-9H7z"/></svg></span>
+          <span class="batt-pct" id="battPct">100</span>
+        </div>
+      </header>
+
+      <main class="home" id="home">
+        <div class="track" id="track"></div>
+        <div class="pager" id="pager"></div>
+        <div class="dock" id="dock"></div>
+      </main>
+
+      <section class="lock" id="lock" aria-label="Lock Screen">
+        <div class="lock__top">
+          <div class="lock__date" id="lockDate">Monday, December 14</div>
+          <div class="lock__time" id="lockTime">9:41</div>
+          <div class="lock__wx" id="lockWx"></div>
+        </div>
+        <div class="lock__widgets">
+          <div class="lw" id="lwBatt">
+            <div class="lw__k"><span>BATTERY</span><span id="lwBattTag"></span></div>
+            <div class="lw__v"><span class="lw__bar"><i id="lwBattBar"></i></span><b id="lwBattPct">--</b></div>
+            <div class="lw__s" id="lwBattSub">بيانات حقيقية من الجهاز</div>
+          </div>
+          <div class="lw" id="lwNext">
+            <div class="lw__k"><span>NEXT</span><span>Reminders</span></div>
+            <div class="lw__v lw__v--sm"><b id="lwNextTitle">مفيش تذكيرات</b><span id="lwNextSub">افتح Reminders</span></div>
+          </div>
+        </div>
+        <div class="lock__notifs" id="lockNotifs"></div>
+        <div class="lock__bottom">
+          <div class="lock__quick">
+            <button class="qbtn" data-lock="flashlight" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M13.6 1.8L4.4 13.6h5.2l-1 8.6 9.4-12h-5.2z"/></svg></button>
+            <button class="qbtn" data-lock="camera" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M9 4h6l1.5 2.2H19a2.4 2.4 0 012.4 2.4v9.8A2.4 2.4 0 0119 20.8H5a2.4 2.4 0 01-2.4-2.4V8.6A2.4 2.4 0 015 6.2h2.5z"/><circle cx="12" cy="13.4" r="3.8" fill="rgba(0,0,0,.5)"/></svg></button>
+          </div>
+          <div class="lock__hint" id="lockHint">اسحب لفوق للفتح</div>
+        </div>
+      </section>
+
+      <div class="banners" id="banners"></div>
+
+      <div class="appview" id="appview"><div class="appview__inner" id="appInner"></div></div>
+
+      <div class="switcher" id="switcher"><div class="switcher__cards" id="switcherCards"></div></div>
+
+      <div class="cc-scrim" id="ccScrim"></div>
+      <section class="cc" id="cc" aria-label="Control Center">
+        <div class="cc__grid">
+          <div class="cc__conn">
+            <button class="cc-tile" data-toggle="airplane" title="Airplane Mode">
+              <svg viewBox="0 0 24 24"><path d="M12 2c.8 0 1.4.6 1.4 1.4v5.9l6.2 3.7c.3.2.4.5.4.8v1.5c0 .4-.4.7-.8.6L13.4 14v4.1l2.3 1.7c.2.1.3.3.3.5v1.2c0 .4-.3.6-.6.5L12 21l-3.4 1c-.3.1-.6-.1-.6-.5v-1.2c0-.2.1-.4.3-.5l2.3-1.7V14l-5.8 1.9c-.4.1-.8-.2-.8-.6v-1.5c0-.3.1-.6.4-.8l6.2-3.7V3.4C10.6 2.6 11.2 2 12 2z"/></svg>
+              <span>Airplane</span>
+            </button>
+            <button class="cc-tile" data-toggle="wifi" title="Wi-Fi">
+              <svg viewBox="0 0 24 24"><path d="M12 18.5a1.9 1.9 0 100-3.8 1.9 1.9 0 000 3.8z"/><path d="M12 6.2c3 0 5.7 1.2 7.8 3.1l-1.8 1.9A8.6 8.6 0 0012 8.9c-2.3 0-4.4.9-6 2.3L4.2 9.3A11.2 11.2 0 0112 6.2z"/><path d="M12 10.7c1.8 0 3.5.7 4.8 1.9l-1.8 1.9a4.6 4.6 0 00-6 0l-1.8-1.9a7.2 7.2 0 014.8-1.9z"/></svg>
+              <span id="ccWifiLabel">Wi-Fi</span>
+            </button>
+            <button class="cc-tile" data-toggle="bluetooth" title="Bluetooth">
+              <svg viewBox="0 0 24 24"><path d="M11.4 2.2l6 4.6c.4.3.4.9 0 1.2L13.2 12l4.2 4c.4.3.4.9 0 1.2l-6 4.6c-.5.4-1.2 0-1.2-.6v-6.9l-4 3.2-1.4-1.7 5.1-3.8-5.1-3.8 1.4-1.7 4 3.2V2.8c0-.6.7-1 1.2-.6zm1.4 4.3v3.2l2.2-1.6-2.2-1.6zm0 7.2v3.2l2.2-1.6-2.2-1.6z"/></svg>
+              <span>Bluetooth</span>
+            </button>
+            <button class="cc-tile" data-toggle="cell" title="Cellular">
+              <svg viewBox="0 0 24 24"><rect x="3" y="15" width="3.4" height="6" rx="1"/><rect x="8.2" y="11" width="3.4" height="10" rx="1"/><rect x="13.4" y="7" width="3.4" height="14" rx="1"/><rect x="18.6" y="3" width="3.4" height="18" rx="1"/></svg>
+              <span>Cellular</span>
+            </button>
+          </div>
+          <div class="cc__media">
+            <div class="cc-music">
+              <div class="cc-music__art" id="ccArt"></div>
+              <div class="cc-music__meta"><b id="ccTrack">Midnight Drive</b><span id="ccArtist">Neon Cairo</span></div>
+              <button class="cc-music__toggle" data-media="toggle" aria-label="Play"><svg viewBox="0 0 24 24" id="ccPlayIco"><path d="M7 4l13 8-13 8z"/></svg></button>
+            </div>
+            <div class="cc-music__row">
+              <button data-media="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2.2v14H6zM20 5v14L9.5 12z"/></svg></button>
+              <div class="cc-music__bar"><i id="ccProg"></i></div>
+              <button data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M15.8 5H18v14h-2.2zM4 5v14l10.5-7z"/></svg></button>
+            </div>
+          </div>
+          <div class="cc__sliders">
+            <div class="cc-slider" data-slider="brightness">
+              <div class="cc-slider__fill"></div>
+              <svg viewBox="0 0 24 24" class="cc-slider__icon"><circle cx="12" cy="12" r="4.4"/><path d="M12 1.6v2.8M12 19.6v2.8M1.6 12h2.8M19.6 12h2.8M4.6 4.6l2 2M17.4 17.4l2 2M19.4 4.6l-2 2M6.6 17.4l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            </div>
+            <div class="cc-slider" data-slider="volume">
+              <div class="cc-slider__fill"></div>
+              <svg viewBox="0 0 24 24" class="cc-slider__icon"><path d="M4 9.4h3.4L12 5v14l-4.6-4.4H4z"/><path d="M15.4 8.6a4.8 4.8 0 010 6.8M18 6a8.4 8.4 0 010 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+          <div class="cc__tools">
+            <button class="cc-tool" data-tool="flashlight" title="Flashlight"><svg viewBox="0 0 24 24"><path d="M13.6 1.8L4.4 13.6h5.2l-1 8.6 9.4-12h-5.2z"/></svg></button>
+            <button class="cc-tool" data-tool="timer" title="Timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.4" r="7.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9.4v4.4l3 1.8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M9.4 2.6h5.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+            <button class="cc-tool" data-tool="calculator" title="Calculator"><svg viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="7" y="5.5" width="10" height="4" rx="1.2"/><circle cx="8.6" cy="13" r="1.3"/><circle cx="12" cy="13" r="1.3"/><circle cx="15.4" cy="13" r="1.3"/><circle cx="8.6" cy="17.4" r="1.3"/><circle cx="12" cy="17.4" r="1.3"/><circle cx="15.4" cy="17.4" r="1.3"/></svg></button>
+            <button class="cc-tool" data-tool="camera" title="Camera"><svg viewBox="0 0 24 24"><path d="M9 4h6l1.5 2.2H19a2.4 2.4 0 012.4 2.4v9.8A2.4 2.4 0 0119 20.8H5a2.4 2.4 0 01-2.4-2.4V8.6A2.4 2.4 0 015 6.2h2.5z"/><circle cx="12" cy="13.4" r="3.8" fill="rgba(0,0,0,.55)"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="nc" id="notifCenter" aria-label="Notifications">
+        <div class="nc__head">
+          <div class="nc__time" id="ncTime">9:41</div>
+          <div class="nc__row"><b>الإشعارات</b><button id="ncClear">امسح الكل</button></div>
+        </div>
+        <div class="nc__list" id="ncList"></div>
+        <button class="nc__close" id="ncClose">تم</button>
+      </section>
+
+      <section class="searchpanel" id="searchPanel" aria-label="Search">
+        <div class="searchpanel__bar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.3 4.3-1.6 1.6-4.3-4.3A7.5 7.5 0 1110.5 3zm0 2.2a5.3 5.3 0 100 10.6 5.3 5.3 0 000-10.6z"/></svg>
+          <input id="searchInput" type="search" inputmode="search" placeholder="دوّر على تطبيق" autocomplete="off" spellcheck="false">
+          <button id="searchCancel">إلغاء</button>
+        </div>
+        <div class="searchpanel__hint" id="searchHint">اكتب اسم تطبيق · أو اسحب لتحت في أي وقت</div>
+        <div class="searchpanel__list" id="searchList"></div>
+      </section>
+
+      <section class="folder-view" id="folderView" aria-label="Folder">
+        <div class="folder-view__inner">
+          <div class="folder-view__name" id="folderName">Folder</div>
+          <div class="folder-view__grid" id="folderGrid"></div>
+        </div>
+      </section>
+
+      <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+
+      <div class="homebar" id="homebar" title="Home"></div>
+      <div class="dimmer" id="dimmer"></div>
+      <div class="tint" id="tintLayer"></div>
+
+      <div class="boot" id="boot">
+        <div class="boot__logo">NOVA</div>
+        <div class="boot__sub">الإصدار 3.0</div>
+        <div class="boot__bar"><i></i></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/apps.js"></script>
+<script src="js/apps2.js"></script>
+<script src="js/apps3.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
