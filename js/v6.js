@@ -1081,6 +1081,126 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   setTimeout(() => { try{ if(OS.state.dark && OS.applyState) OS.applyState(); }catch(e){} }, 600);
 })();
 
+/* ============ 2l. Files and Reminders: real data, real editing ============ */
+(function filesAndReminders(){
+  const navBar = NOVA.navBar;
+  const T = (ar, en) => ((OS.v6 && OS.v6.lang && OS.v6.lang() === 'en') ? en : ar);
+  const fmt = n => n < 1024 ? n + ' B' : (n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB');
+
+  function allKeys(){
+    const out = [];
+    try{
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        if(!k || k.indexOf('nova.') !== 0 && k.indexOf('ios.') !== 0) continue;
+        const v = localStorage.getItem(k) || '';
+        out.push({key: k, bytes: (k.length + v.length) * 2, value: v});
+      }
+    }catch(e){}
+    return out.sort((a, b) => b.bytes - a.bytes);
+  }
+  function label(k){
+    if(/photos/.test(k)) return T('الصور', 'Photos');
+    if(/notes/.test(k)) return T('ملاحظات', 'Notes');
+    if(/reminder/.test(k)) return T('التذكيرات', 'Reminders');
+    if(/settings/.test(k)) return T('الإعدادات', 'Settings');
+    if(/home/.test(k)) return T('الشاشة الرئيسية', 'Home screen');
+    if(/memos/.test(k)) return T('Voice Memos', 'Voice Memos');
+    if(/calls|contacts/.test(k)) return T('التليفون', 'Phone');
+    if(/hidden/.test(k)) return T('تطبيقات محذوفة', 'Deleted apps');
+    return k.replace(/^nova\./, '').replace(/^ios\./, '');
+  }
+  IMPL.files = function(host){
+    function render(){
+      const items = allKeys();
+      const total = items.reduce((n, x) => n + x.bytes, 0);
+      const rows = items.map(f => '<button class="file-row" data-k="' + esc(f.key) + '">' +
+        '<span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z"/></svg></span>' +
+        '<span><b>' + esc(label(f.key)) + '</b><span dir="ltr">' + esc(f.key) + '</span></span><em>' + fmt(f.bytes) + '</em></button>').join('');
+      host.innerHTML = '<div class="app">' + navBar('Files', {big:true}) + '<div class="app__body">' +
+        '<div class="hl__card" style="margin:10px 14px 4px"><div style="display:flex;justify-content:space-between;font-size:13px">' +
+        '<span style="color:var(--ink2)">' + T('المستخدم', 'Used') + '</span><b dir="ltr" style="unicode-bidi:isolate">' + fmt(total) + ' / 5 MB</b></div>' +
+        '<div class="storage-bar" style="margin:8px 0 0"><i style="width:' + Math.min(100, total / 5242880 * 100).toFixed(1) + '%;background:#0a84ff"></i></div></div>' +
+        (items.length
+          ? '<div class="listhead">' + T('الملفات على الجهاز', 'Files on this device') + '</div><div class="list">' + rows + '</div>'
+          : '<div class="v7-empty"><b>' + T('لا توجد ملفات', 'No files') + '</b>' +
+            T('كل ما تحفظه في NOVA — صور، ملاحظات، تذكيرات، إعدادات — يظهر هنا بحجمه الحقيقي.', 'Everything NOVA stores — photos, notes, reminders, settings — appears here with its real size.') + '</div>') +
+        '<div class="settings-note">' + T('هذه مفاتيح التخزين الحقيقية في المتصفح، بأحجامها الحقيقية. اضغط أي ملف لعرض محتواه.', 'These are the real browser storage keys, with their real sizes. Tap a file to see its content.') + '</div>' +
+        '</div></div>';
+      host.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.k;
+        let v = '';
+        try{ v = localStorage.getItem(k) || ''; }catch(e){}
+        let pretty = v;
+        try{ pretty = JSON.stringify(JSON.parse(v), null, 1); }catch(e){}
+        OS.sheet('<div class="sheet__grab"></div><h3>' + esc(label(k)) + '</h3>' +
+          '<p dir="ltr" style="font-size:12px;opacity:.6">' + esc(k) + ' · ' + fmt((k.length + v.length) * 2) + '</p>' +
+          '<pre style="white-space:pre-wrap;word-break:break-word;font-size:11.5px;line-height:1.5;max-height:42vh;overflow:auto;margin:10px 0 0;color:rgba(255,255,255,.85)">' + esc(pretty.slice(0, 3000)) + '</pre>' +
+          '<div class="sheet__btns"><button data-del="' + esc(k) + '">' + T('امسح الملف', 'Delete file') + '</button><button data-close>' + T('تم', 'Done') + '</button></div>');
+        const del = document.getElementById('sheet').querySelector('[data-del]');
+        if(del) del.addEventListener('click', () => {
+          const key = del.dataset.del;
+          try{ localStorage.removeItem(key); }catch(e){}
+          OS.closeSheet(); OS.toast(T('اتمسح الملف', 'File deleted')); render();
+        });
+      }));
+    }
+    render();
+  };
+
+  const RK = 'nova.v7.reminders';
+  const readR = () => { const v = OS.lsGet(RK, []); return Array.isArray(v) ? v : []; };
+  const saveR = v => OS.lsSet(RK, v);
+  IMPL.reminders = function(host){
+    function render(){
+      const list = readR();
+      const open = list.filter(r => !r.done), done = list.filter(r => r.done);
+      const row = (r, i) => '<div class="row v7-rem-row" data-i="' + i + '">' +
+        '<button class="v7-rem-check ' + (r.done ? 'on' : '') + '" data-t="' + i + '"></button>' +
+        '<div class="row__label" style="' + (r.done ? 'text-decoration:line-through;color:var(--ink2)' : '') + '">' + esc(r.text) + '</div>' +
+        '<button class="v7-rem-x" data-x="' + i + '">✕</button></div>';
+      host.innerHTML = '<div class="app">' + navBar('Reminders', {big:true, right:'<span style="font-size:24px">＋</span>'}) +
+        '<div class="app__body">' +
+        '<div class="v7-rem-add"><input id="v7RemIn" placeholder="' + T('تذكير جديد', 'New reminder') + '"><button id="v7RemAdd">' + T('أضف', 'Add') + '</button></div>' +
+        (!list.length
+          ? '<div class="v7-empty"><b>' + T('لا توجد تذكيرات', 'No reminders') + '</b>' + T('اكتب تذكيراً فوق واضغط أضف، وسيبقى محفوظاً.', 'Type a reminder above and press Add; it stays saved.') + '</div>'
+          : (open.length ? '<div class="listhead">' + T('المطلوب', 'To do') + '</div><div class="list">' + open.map(r => row(r, list.indexOf(r))).join('') + '</div>' : '') +
+            (done.length ? '<div class="listhead">' + T('تم', 'Completed') + '</div><div class="list">' + done.map(r => row(r, list.indexOf(r))).join('') + '</div>' : '')) +
+        '</div></div>';
+      const inp = host.querySelector('#v7RemIn');
+      const add = () => {
+        const v = inp.value.trim();
+        if(!v){ OS.toast(T('اكتب حاجة الأول', 'Type something first')); return; }
+        const l = readR(); l.unshift({text: v, done: false, at: Date.now()}); saveR(l); render();
+        OS.toast(T('اتضاف', 'Added'));
+      };
+      host.querySelector('#v7RemAdd').addEventListener('click', add);
+      inp.addEventListener('keydown', e => { if(e.key === 'Enter') add(); });
+      host.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+        const l = readR(); const i = +b.dataset.t;
+        if(l[i]){ l[i].done = !l[i].done; saveR(l); render(); }
+      }));
+      host.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const l = readR(); l.splice(+b.dataset.x, 1); saveR(l); render();
+        OS.toast(T('اتمسح', 'Deleted'));
+      }));
+      const plus = host.querySelector('.navbar__btn--right');
+      if(plus) plus.addEventListener('click', () => { const i2 = host.querySelector('#v7RemIn'); if(i2) i2.focus(); });
+    }
+    render();
+  };
+  const st = document.createElement('style');
+  st.textContent = '.v7-rem-add{display:flex;gap:8px;padding:10px 14px}' +
+    '.v7-rem-add input{flex:1;padding:11px 12px;border-radius:10px;border:0;background:var(--fill);color:var(--ink);font-family:inherit}' +
+    '.v7-rem-add button{padding:11px 16px;border-radius:10px;border:0;background:#0a84ff;color:#fff;font-family:inherit}' +
+    '.v7-rem-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--sep)}' +
+    '.v7-rem-check{width:24px;height:24px;border-radius:50%;border:1.8px solid var(--ink3);background:transparent;flex:0 0 auto}' +
+    '.v7-rem-check.on{background:#0a84ff;border-color:#0a84ff}' +
+    '.v7-rem-x{border:0;background:transparent;color:var(--ink3);font-size:15px;padding:4px 6px}';
+  document.head.appendChild(st);
+})();
+
 /* ============ 3. home placement ============ */
 /* renderHome() rebuilds page two, which drops the v5 photo widget; put it back */
 function ensurePhotoWidget(){
