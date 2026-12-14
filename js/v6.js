@@ -489,6 +489,67 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['سفاري', 'Safari'],
     ['التليفون', 'Phone']
   ];
+  PAIRS.push(
+    ['أمس', 'Yesterday'],
+    ['ابدأ', 'Start'],
+    ['تصفير', 'Reset'],
+    ['مسح', 'Clear'],
+    ['ابحث', 'Search'],
+    ['اليوم', 'Today'],
+    ['مكتملة', 'Completed'],
+    ['المجلدات', 'Folders'],
+    ['مختارة', 'Selected'],
+    ['تحميل', 'Download'],
+    ['الأخبار', 'News'],
+    ['النرد', 'Dice'],
+    ['كشاف', 'Flashlight'],
+    ['الرسايل', 'Messages'],
+    ['قائمة الشغل', 'Work list'],
+    ['فكرة سريعة', 'Quick idea'],
+    ['مطلوبان', 'Two due'],
+    ['منذ ساعة', '1 hour ago'],
+    ['أحمد', 'Ahmed'],
+    ['بعد ١٠', 'After 10'],
+    ['جيد. انشرها.', 'Good. Ship it.'],
+    ['مفتوحة الآن', 'Open now'],
+    ['واتساب ويب', 'WhatsApp Web'],
+    ['الموسوعة الحرة', 'Free encyclopedia'],
+    ['كود ومشاريع', 'Code and projects'],
+    ['الطرق والاتجاهات', 'Routes and directions'],
+    ['فيديوهات قصيرة', 'Short videos'],
+    ['تطبيقات ويب حقيقية', 'Real web apps'],
+    ['فيديو وموسيقى', 'Video and music'],
+    ['ملفات ومجلدات النظام', 'System files and folders'],
+    ['ارمِ نرداً عشوائياً', 'Roll a random die'],
+    ['ارسم بإصبعك', 'Draw with your finger'],
+    ['شاشة بيضاء', 'White screen'],
+    ['2 عنصر', '2 items'],
+    ['1 عنصر', '1 item'],
+    ['0 عنصر', '0 items'],
+    ['افتح Reminders', 'Open Reminders'],
+    ['أعلى 19° · أقل 12°', 'H 19° · L 12°'],
+    ['15° غيوم متفرقة · القاهرة', '15° Partly cloudy · Cairo'],
+    ['راجع بلور الـ Control Center', 'Check the Control Center blur'],
+    ['التقط لقطة للنسخة الثالثة على 375×667', 'Screenshot v3 at 375×667'],
+    ['انشر على GitHub Pages', 'Publish to GitHub Pages'],
+    ['سيصل الطلب بين الرابعة والسابعة مساءً اليوم.', 'The order arrives between 4 and 7 PM today.'],
+    ['الخرائط', 'Maps']
+  );
+  const C2F_EXTRA = {
+    'فاتحها دلوقتي': 'مفتوحة الآن',
+    'دلوقتي': 'الآن',
+    'تمام كده. انشرها.': 'جيد. انشرها.',
+    'الطلب هيوصل بين ٤ و٧ المغرب النهاردة.': 'سيصل الطلب بين الرابعة والسابعة مساءً اليوم.',
+    'من 1 ساعة': 'منذ ساعة',
+    '2 مطلوبين': 'مطلوبان',
+    'صوّر النسخة التالتة على 375×667': 'التقط لقطة للنسخة الثالثة على 375×667',
+    'ترمي نرد عشوائي': 'ارمِ نرداً عشوائياً',
+    'ترسم بإصبعك': 'ارسم بإصبعك',
+    'شاشة بيضا': 'شاشة بيضاء',
+    'الخرايط': 'الخرائط',
+    'مفيش تطبيقات محذوفة': 'لا توجد تطبيقات محذوفة'
+  };
+  Object.keys(C2F_EXTRA).forEach(k => { C2F[k] = C2F_EXTRA[k]; });
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
