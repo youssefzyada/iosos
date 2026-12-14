@@ -373,6 +373,204 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   };
 })();
 
+/* ============ 2e. closing the last app + language ============ */
+(function closingFix(){
+  const origToast = OS.toast;
+  const EMPTY = /^\u0645\u0641\u064a\u0634 \u062a\u0637\u0628\u064a\u0642\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629/; /* مفيش تطبيقات مفتوحة */
+  OS.toast = function(msg){
+    if(EMPTY.test(String(msg || ''))){
+      const sw = document.getElementById('switcher') || document.querySelector('.switcher');
+      if(sw) sw.classList.remove('is-open');
+      if(document.body.classList.contains('in-app') && OS.closeApp) OS.closeApp();
+      return;
+    }
+    return origToast.apply(this, arguments);
+  };
+})();
+
+(function language(){
+  const KEY = 'nova.v6.lang';
+  let LANG = OS.lsGet(KEY, 'ar') === 'en' ? 'en' : 'ar';
+  const C2F = {
+    'مفيش صور لسه': 'لا توجد صور بعد',
+    'صوّر حاجة من الكاميرا': 'التقط صورة بالكاميرا',
+    'مفيش تذكيرات': 'لا توجد تذكيرات',
+    'بيتشحن': 'جارٍ الشحن',
+    'بيتشحن · بيانات حقيقية': 'جارٍ الشحن · بيانات حقيقية',
+    'اسحب يمين وشمال للصفحات · نزّل تطبيقات من Nova Store': 'اسحب يميناً ويساراً بين الصفحات · نزّل تطبيقات من Nova Store',
+    'اسحب لفوق للفتح': 'اسحب للأعلى للفتح',
+    'امسح الكل': 'مسح الكل',
+    'مفيش إشعارات.': 'لا توجد إشعارات.',
+    'أي حاجة بتحصل في NOVA بتظهر هنا.': 'كل ما يحدث في NOVA يظهر هنا.',
+    'اكتب اسم تطبيق · أو اسحب لتحت في أي وقت': 'اكتب اسم تطبيق · أو اسحب للأسفل في أي وقت',
+    'مفيش': 'لا يوجد',
+    'مسح بيانات البروتوتايب': 'مسح بيانات النموذج',
+    'اللي جديد في 4.0': 'الجديد في 4.0',
+    '- بلور حقيقي في Control Center · - بيانات حقيقية: بطارية، طقس، خرايط': '- تمويه حقيقي في مركز التحكم · - بيانات حقيقية: البطارية والطقس والخرائط',
+    'البطارية والشبكة والطقس والخرايط بيانات حقيقية': 'البطارية والشبكة والطقس والخرائط بيانات حقيقية',
+    '6.0 نزل · تطبيق Voice Memos بيسجّل بصوتك، ومحرّر صور جديد في Photos.': '6.0 متاح · تطبيق Voice Memos يسجّل صوتك، ومحرّر صور جديد في Photos.',
+    'حول الجهاز': 'حول الجهاز',
+    'رمز القفل': 'رمز القفل'
+  };
+  const PAIRS = [
+    ['لا توجد صور بعد', 'No photos yet'],
+    ['التقط صورة بالكاميرا', 'Take a photo with the camera'],
+    ['لا توجد تذكيرات', 'No reminders'],
+    ['جارٍ الشحن', 'Charging'],
+    ['جارٍ الشحن · بيانات حقيقية', 'Charging · real data'],
+    ['اسحب يميناً ويساراً بين الصفحات · نزّل تطبيقات من Nova Store', 'Swipe left and right for pages · Get apps from Nova Store'],
+    ['اسحب للأعلى للفتح', 'Swipe up to open'],
+    ['مسح الكل', 'Clear all'],
+    ['لا توجد إشعارات.', 'No notifications.'],
+    ['كل ما يحدث في NOVA يظهر هنا.', 'Anything that happens in NOVA appears here.'],
+    ['اكتب اسم تطبيق · أو اسحب للأسفل في أي وقت', 'Type an app name · or swipe down anytime'],
+    ['لا يوجد', 'None'],
+    ['مسح بيانات النموذج', 'Reset prototype data'],
+    ['الجديد في 4.0', "What's new in 4.0"],
+    ['تم', 'Done'],
+    ['إلغاء', 'Cancel'],
+    ['الإشعارات', 'Notifications'],
+    ['الأصوات', 'Sounds'],
+    ['السطوع', 'Brightness'],
+    ['الخلفية', 'Wallpaper'],
+    ['الخلفية من صورك', 'Wallpaper from your photos'],
+    ['صوري', 'My photos'],
+    ['حول الجهاز', 'About'],
+    ['التخزين', 'Storage'],
+    ['البطارية والشبكة والطقس والخرائط بيانات حقيقية', 'Battery, network, weather and maps are real data'],
+    ['رمز القفل', 'Passcode'],
+    ['مقفول', 'Off'],
+    ['ساعة 24', '24-hour time'],
+    ['عدم الإزعاج', 'Do Not Disturb'],
+    ['معلومات النظام', 'System information'],
+    ['القاهرة', 'Cairo'],
+    ['غيوم متفرقة', 'Partly cloudy'],
+    ['أعلى 19°', 'H 19°'],
+    ['أقل 12°', 'L 12°'],
+    ['شبكة البيت', 'Home network'],
+    ['الآن', 'Now'],
+    ['يوسف زيادة', 'Youssef Zyada'],
+    ['أفكار NOVA', 'NOVA ideas'],
+    ['الصور', 'Photos'],
+    ['أدوات', 'Tools'],
+    ['التقويم', 'Calendar'],
+    ['الطقس', 'Weather'],
+    ['الخرايط', 'Maps'],
+    ['الكاميرا', 'Camera'],
+    ['البريد', 'Mail'],
+    ['الملفات', 'Files'],
+    ['الأسهم', 'Stocks'],
+    ['الكتب', 'Books'],
+    ['الصحة', 'Health'],
+    ['المحفظة', 'Wallet'],
+    ['التذكيرات', 'Reminders'],
+    ['الساعة', 'Clock'],
+    ['الحاسبة', 'Calculator'],
+    ['ملاحظات', 'Notes'],
+    ['الإعدادات', 'Settings'],
+    ['الرسايل', 'Messages'],
+    ['الموسيقى', 'Music'],
+    ['سفاري', 'Safari'],
+    ['التليفون', 'Phone']
+  ];
+  const en2ar = {};
+  PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
+  function map(text){
+    const raw = String(text || '');
+    const s = raw.trim();
+    if(!s) return null;
+    if(LANG === 'en'){
+      const f = C2F[s] || s;
+      for(let i = 0; i < PAIRS.length; i++){ if(PAIRS[i][0] === f) return PAIRS[i][1]; }
+      return null;
+    }
+    if(en2ar[s]) return en2ar[s];
+    if(C2F[s]) return C2F[s];
+    return null;
+  }
+  function apply(root){
+    const host = root || document.body;
+    if(!host || !document.createTreeWalker) return;
+    const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, null);
+    let n, guard = 0;
+    while((n = w.nextNode()) && guard++ < 4000){
+      const t = n.nodeValue;
+      const out = map(t);
+      if(out && out !== t){
+        n.nodeValue = t.replace(t.trim(), out);
+      }
+    }
+  }
+  let t = null;
+  const schedule = () => { if(t) return; t = setTimeout(() => { t = null; try{ apply(); }catch(e){} }, 120); };
+  new MutationObserver(schedule).observe(document.body, {childList:true, subtree:true, characterData:true});
+
+  function setLang(l){
+    LANG = (l === 'en') ? 'en' : 'ar';
+    OS.lsSet(KEY, LANG);
+    try{
+      document.documentElement.lang = LANG === 'en' ? 'en' : 'ar';
+      document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl';
+      document.body.classList.toggle('v6-lang-en', LANG === 'en');
+    }catch(e){}
+    apply();
+    if(OS.closeSheet) OS.closeSheet();
+    setTimeout(() => { if(OS.openApp) OS.openApp('settings', null); }, 120);
+    origNotifySafe(LANG === 'en' ? 'Language set to English' : 'اللغة: العربية الفصحى');
+  }
+  function origNotifySafe(m){ try{ const f = OS.toast; if(f) f(m); }catch(e){} }
+  function langStyles(){
+    if($('v6-lang-style')) return;
+    const st = document.createElement('style');
+    st.id = 'v6-lang-style';
+    st.textContent =
+      '.v6-lang-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:22px}' +
+      '.v6-lang-card{width:100%;max-width:330px;background:#1c1c1e;border-radius:20px;overflow:hidden;color:#fff;box-shadow:0 22px 60px rgba(0,0,0,.5)}' +
+      '.v6-lang-title{padding:18px;text-align:center;font-size:16px;font-weight:600;color:#a1a1a8}' +
+      '.v6-lang-card button{display:block;width:100%;padding:16px;background:transparent;border:0;border-top:1px solid rgba(255,255,255,.12);color:#0a84ff;font-size:17px;font-family:inherit}' +
+      '.v6-lang-card button:active{background:rgba(255,255,255,.07)}' +
+      '.v6-lang-x{color:#8e8e93 !important}';
+    document.head.appendChild(st);
+  }
+  function langSheet(){
+    langStyles();
+    const ov = el('<div class="v6-lang-ov"><div class="v6-lang-card">' +
+      '<div class="v6-lang-title">اللغة / Language</div>' +
+      '<button data-l="ar">العربية الفصحى</button>' +
+      '<button data-l="en">English</button>' +
+      '<button class="v6-lang-x" data-l="x">إلغاء / Cancel</button></div></div>');
+    ov.addEventListener('click', e => { if(e.target === ov) ov.remove(); });
+    document.body.appendChild(ov);
+    ov.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.l;
+      ov.remove();
+      if(v === 'x') return;
+      setLang(v);
+    }));
+  }
+  const origSettings2 = IMPL.settings;
+  if(origSettings2){
+    IMPL.settings = function(host, app){
+      origSettings2.call(this, host, app);
+      try{
+        if(host.querySelector('#v6LangRow')) return;
+        const body = host.querySelector('.app__body') || host;
+        const block = el('<div class="list" style="margin-top:14px"><div class="listhead">اللغة / Language</div>' +
+          '<div class="row row--tap" id="v6LangRow"><div class="row__label">اللغة</div>' +
+          '<div class="row__val" id="v6LangVal">' + (LANG === 'en' ? 'English' : 'العربية') + '</div></div></div>');
+        body.appendChild(block);
+        const row = block.querySelector('#v6LangRow');
+        row.addEventListener('click', langSheet);
+      }catch(e){}
+    };
+  }
+  OS.v6 = OS.v6 || {};
+  OS.v6.lang = () => LANG;
+  OS.v6.setLang = setLang;
+  try{ document.documentElement.lang = LANG === 'en' ? 'en' : 'ar'; document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl'; }catch(e){}
+  if(LANG !== 'ar') setTimeout(() => { try{ apply(); }catch(e){} }, 400);
+})();
+
 /* ============ 3. home placement ============ */
 /* renderHome() rebuilds page two, which drops the v5 photo widget; put it back */
 function ensurePhotoWidget(){
