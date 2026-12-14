@@ -1049,6 +1049,38 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   };
 })();
 
+/* ============ 2j. settings switches always take effect ============ */
+(function switchGuard(){
+  document.addEventListener('click', e => {
+    const sw = e.target && e.target.closest ? e.target.closest('[data-switch]') : null;
+    if(!sw) return;
+    const key = sw.dataset.switch;
+    if(!key) return;
+    const before = !!OS.state[key];
+    setTimeout(() => {
+      try{
+        if(!!OS.state[key] === before){
+          OS.state[key] = !before;
+          sw.classList.toggle('is-on', !before);
+          if(OS.applyState) OS.applyState();
+        } else {
+          sw.classList.toggle('is-on', !!OS.state[key]);
+        }
+      }catch(err){}
+    }, 0);
+  }, true);
+  /* keep the dark theme applied on every state change and on boot */
+  const origApply = OS.applyState;
+  if(origApply){
+    OS.applyState = function(){
+      const r = origApply.apply(this, arguments);
+      try{ document.body.classList.toggle('theme-dark', !!OS.state.dark); }catch(e){}
+      return r;
+    };
+  }
+  setTimeout(() => { try{ if(OS.state.dark && OS.applyState) OS.applyState(); }catch(e){} }, 600);
+})();
+
 /* ============ 3. home placement ============ */
 /* renderHome() rebuilds page two, which drops the v5 photo widget; put it back */
 function ensurePhotoWidget(){
@@ -1121,6 +1153,34 @@ function start(){
     setTimeout(() => OS.notify({appId:'phone', app:'NOVA 7', title:'7.1 نزل', body:'حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربي فصحى أو إنجليزي.'}), 2800);
   }
 }
+/* ============ 9. an app can never open blank or crash silently ============ */
+(function appSafetyNet(){
+  const navBar = NOVA.navBar;
+  const T = (ar, en) => ((OS.v6 && OS.v6.lang && OS.v6.lang() === 'en') ? en : ar);
+  Object.keys(IMPL).forEach(k => {
+    const orig = IMPL[k];
+    if(typeof orig !== 'function' || orig.__v6safe) return;
+    const wrapped = function(host){
+      try{
+        return orig.apply(this, arguments);
+      }catch(e){
+        try{
+          const a = window.appById(k);
+          const name = a ? a.name : k;
+          if(host && host.innerHTML !== undefined){
+            host.innerHTML = '<div class="app">' + navBar(name, {big:true}) +
+              '<div class="app__body"><div class="v7-empty"><b>' + T('تعذّر فتح هذا التطبيق', 'This app could not open') + '</b>' +
+              T('حدث خطأ داخلي. اخرج وارجع تاني، ولو المشكلة فضلت قول ليّ.', 'An internal error happened. Close and reopen; if it persists, tell me.') +
+              '</div></div></div>';
+          }
+        }catch(err){}
+      }
+    };
+    wrapped.__v6safe = true;
+    IMPL[k] = wrapped;
+  });
+})();
+
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
 else start();
 setTimeout(start, 1000);
