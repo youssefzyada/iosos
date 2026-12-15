@@ -2358,6 +2358,143 @@ function start(){
   }, true);
 })();
 
+/* ============ 8h. NOVA Search: real search inside the app, links open in Safari ============ */
+(function novaSearch(){
+  const T = (ar, en) => { try{ return OS.v6.lang() === 'en' ? en : ar; } catch(e){ return ar; } };
+  const MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L21 21"/></svg>';
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const strip = h => String(h || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+
+  function openExternal(url){
+    try{ window.open(url, '_blank', 'noopener'); }catch(e){}
+    try{ OS.toast(T('اتفتح في تاب جديد', 'Opened in a new tab')); }catch(e){}
+  }
+
+  async function search(q){
+    const lang = (function(){ try{ return OS.v6.lang() === 'en' ? 'en' : 'ar'; }catch(e){ return 'en'; } })();
+    const out = { q, results: [], answer: null, error: null };
+    try{
+      const ddg = await fetch('https://api.duckduckgo.com/?q=' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1');
+      if(ddg.ok){
+        const j = await ddg.json();
+        if(j.AbstractText){
+          out.answer = { text: j.AbstractText, url: j.AbstractURL || '', source: j.AbstractSource || 'DuckDuckGo' };
+        }
+        (j.RelatedTopics || []).slice(0, 4).forEach(t => {
+          if(t.Text && t.FirstURL) out.results.push({ title: t.Text.split(' - ')[0].slice(0, 90), snippet: t.Text.slice(0, 160), url: t.FirstURL, source: 'DuckDuckGo' });
+        });
+      }
+    }catch(e){}
+    try{
+      const w = await fetch('https://' + lang + '.wikipedia.org/w/api.php?action=query&list=search&srsearch=' +
+        encodeURIComponent(q) + '&format=json&origin=*&srlimit=6');
+      if(w.ok){
+        const j = await w.json();
+        ((j.query && j.query.search) || []).forEach(r => {
+          out.results.push({
+            title: r.title,
+            snippet: strip(r.snippet).slice(0, 170),
+            url: 'https://' + lang + '.wikipedia.org/wiki/' + encodeURIComponent(r.title.replace(/ /g, '_')),
+            source: 'Wikipedia'
+          });
+        });
+      }
+    }catch(e){ out.error = 'wiki'; }
+    return out;
+  }
+
+  IMPL.novaSearch = function(host){
+    host.innerHTML = '<div class="app"><div class="navbar navbar--big"><div class="navbar__top">' +
+      '<div class="navbar__btn"></div><div class="navbar__btn navbar__btn--right"></div></div><h1>NOVA Search</h1></div>' +
+      '<div class="app__body" style="background:var(--bg2)">' +
+        '<div style="padding:12px 14px 4px"><div style="display:flex;gap:8px;align-items:center;background:var(--card);border-radius:14px;padding:10px 12px">' +
+          '<span style="width:18px;height:18px;opacity:.5;flex:0 0 auto">' + MAG + '</span>' +
+          '<input id="nvq" placeholder="' + T('ابحث في الويب', 'Search the web') + '" autocomplete="off" style="flex:1;border:0;background:transparent;color:var(--ink);font-size:15px">' +
+          '<button id="nvgo" style="color:#0a84ff;font-weight:600;font-size:14px">' + T('ابحث', 'Go') + '</button>' +
+        '</div></div>' +
+        '<div id="nvOut" style="padding:8px 14px 24px"></div>' +
+      '</div></div>';
+
+    const q = host.querySelector('#nvq'), go = host.querySelector('#nvgo'), out = host.querySelector('#nvOut');
+
+    const hint = () => {
+      out.innerHTML = '<div style="margin-top:26px;text-align:center;opacity:.6;font-size:13px;line-height:1.7">' +
+        T('اكتب أي حاجة فوق. النتايج بتظهر هنا، وأي لينك بيفتح في تاب جديد.', 'Type anything above. Results show up here, and any link opens in a new tab.') + '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;justify-content:center">' +
+          ['القاهرة', 'NOVA', 'أخبار التكنولوجيا'].map(t => '<button data-q="' + t + '" style="padding:8px 12px;border-radius:20px;background:var(--fill);font-size:13px">' + t + '</button>').join('') +
+        '</div>';
+      out.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { q.value = b.dataset.q; run(); }));
+    };
+
+    const render = (res) => {
+      let html = '';
+      if(res.answer){
+        html += '<div class="list" style="margin-bottom:12px"><div class="row" style="display:block;padding:12px">' +
+          '<div style="font-size:12px;opacity:.6;margin-bottom:4px">' + esc(res.answer.source) + '</div>' +
+          '<div style="font-size:14.5px;line-height:1.55">' + esc(res.answer.text) + '</div></div></div>';
+      }
+      if(res.results.length){
+        html += '<div class="listhead">' + T('نتايج', 'Results') + ' · ' + res.results.length + '</div><div class="list">' +
+          res.results.map((r, i) => '<div class="row row--tap" data-i="' + i + '" style="display:block;padding:12px">' +
+            '<div style="font-size:15px;font-weight:600;color:#0a84ff">' + esc(r.title) + '</div>' +
+            '<div style="font-size:12.5px;opacity:.72;line-height:1.5;margin-top:3px">' + esc(r.snippet) + '</div>' +
+            '<div style="font-size:11px;opacity:.45;margin-top:4px">' + esc(r.source) + '</div></div>').join('') + '</div>';
+      } else if(!res.answer){
+        html += '<div style="margin-top:20px;text-align:center;opacity:.6;font-size:13px">' + T('مفيش نتايج للبحث ده.', 'No results for that search.') + '</div>';
+      }
+      html += '<div style="padding:16px 0 8px"><button id="nvGoogle" style="width:100%;padding:13px;border-radius:12px;background:var(--card);font-weight:600;font-size:14.5px">' +
+        T('افتح في جوجل', 'Open in Google') + '</button></div>';
+      out.innerHTML = html;
+      out.querySelectorAll('[data-i]').forEach(el => el.addEventListener('click', () => {
+        const r = res.results[+el.dataset.i];
+        if(r) openExternal(r.url);
+      }));
+      const g = out.querySelector('#nvGoogle');
+      if(g) g.addEventListener('click', () => openExternal('https://www.google.com/search?q=' + encodeURIComponent(res.q)));
+    };
+
+    const run = async () => {
+      const term = (q.value || '').trim();
+      if(!term) return;
+      out.innerHTML = '<div style="margin-top:26px;text-align:center;opacity:.6;font-size:13px">' + T('بيدوّر…', 'Searching…') + '</div>';
+      const res = await search(term);
+      render(res);
+    };
+
+    go.addEventListener('click', run);
+    q.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); run(); } });
+    hint();
+  };
+
+  function addTile(){
+    if(document.querySelector('[data-app="novaSearch"]')) return;
+    const grid = document.querySelector('.home__page .home__grid');
+    if(!grid) return;
+    const src = grid.querySelector('.appicon');
+    if(!src) return;
+    const t = src.cloneNode(true);
+    t.dataset.app = 'novaSearch';
+    const img = t.querySelector('.appicon__img');
+    if(img){
+      img.style.setProperty('--g1', '#0a84ff');
+      img.style.setProperty('--g2', '#5e5ce6');
+      img.style.color = '#fff';
+      img.innerHTML = MAG;
+      const svg = img.querySelector('svg');
+      if(svg){ svg.style.width = '60%'; svg.style.height = '60%'; svg.style.margin = 'auto'; }
+    }
+    const lab = t.querySelector('.appicon__label');
+    if(lab) lab.textContent = 'NOVA Search';
+    t.addEventListener('click', () => { try{ OS.openApp('novaSearch', t); }catch(e){} });
+    grid.appendChild(t);
+  }
+  const origRender = OS.renderHome;
+  if(typeof origRender === 'function'){
+    OS.renderHome = function(){ const r = origRender.apply(this, arguments); try{ setTimeout(addTile, 30); }catch(e){} return r; };
+  }
+  setTimeout(addTile, 900);
+})();
+
 /* ============ 9. an app can never open blank or crash silently ============ */
 (function appSafetyNet(){
   const navBar = NOVA.navBar;
