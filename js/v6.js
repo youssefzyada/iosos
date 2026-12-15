@@ -2065,6 +2065,156 @@ function start(){
   setTimeout(paint, 900);
 })();
 
+/* ============ 8g. settings rows: v4 rewrites the body with innerHTML, which
+   destroys every handler apps.js bound. Re-attach them here with real pages. ============ */
+(function settingsRows(){
+  const T = (ar, en) => { try{ return OS.v6.lang() === 'en' ? en : ar; } catch(e){ return ar; } };
+  const S = () => window.OS.state;
+  const save = () => { try{ OS.saveState(); }catch(e){} };
+  const apply = () => { try{ OS.applyState(); OS.syncCC && OS.syncCC(); }catch(e){} };
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  function openPage(title, html, wire){
+    const host = document.querySelector('#appview');
+    if(!host) return;
+    const app = host.querySelector('.app');
+    if(!app) return;
+    const body = app.querySelector('.app__body');
+    if(!body) return;
+    const bar = app.querySelector('.navbar');
+    const oldTitle = bar ? bar.querySelector('h1') : null;
+    const oldHtml = body.innerHTML;
+    body.innerHTML = html;
+    if(oldTitle) oldTitle.textContent = title;
+    const nb = bar ? bar.querySelector('.navbar__btn') : null;
+    if(nb){
+      nb.style.cursor = 'pointer';
+      nb.dataset.nvBack = '1';
+    }
+    if(wire) wire(body, () => { body.innerHTML = oldHtml; if(oldTitle) oldTitle.textContent = 'Settings'; OS.openApp('settings', null); });
+  }
+
+  const row = (label, val) => '<div class="row"><div class="row__label">' + label + '</div><div class="row__val">' + val + '</div></div>';
+  const sw = (on, id) => '<div class="switch ' + (on ? 'is-on' : '') + '" data-nvsw="' + id + '"></div>';
+  const note = t => '<div class="settings-note">' + t + '</div>';
+  const list = inner => '<div class="list" style="margin-top:12px">' + inner + '</div>';
+
+  const PAGES = {
+    account: () => openPage(T('NOVA ID', 'NOVA ID'),
+      list(row(T('الاسم', 'Name'), esc(((() => { try{ return (JSON.parse(localStorage.getItem('nova.account') || 'null') || {}).name; } catch(e){ return ''; } })()) || T('بدون حساب', 'No account')))) +
+        row('iCloud', esc(((() => { try{ return (JSON.parse(localStorage.getItem('nova.account') || 'null') || {}).email; } catch(e){ return ''; } })()) || '—')) +
+        row(T('الجهاز', 'Device'), 'NOVA (Web)')) +
+      note(T('ده حسابك في NOVA. مفيش تسجيل دخول حقيقي هنا، البيانات محفوظة على المتصفح بس.', 'This is your NOVA account. There is no real sign-in here; the data lives in this browser only.')),
+
+    wifi: () => openPage('Wi-Fi',
+      list('<div class="row"><div class="row__label">Wi-Fi</div>' + sw(!!S().wifi, 'wifi') + '</div>' +
+        '<div class="row"><div class="row__label">' + T('اسم الشبكة', 'Network name') + '</div><div class="row__val"><input id="nvWifiName" style="width:130px;text-align:end" value="' + esc(S().wifiName || 'Wi-Fi') + '"></div></div>') +
+      note(T('المتصفح مبيسمحش لأي صفحة تقرا اسم الشبكة الحقيقي. الحالة تحت جاية من navigator.onLine وده حقيقي.', 'The browser does not let a page read the real network name. The status below comes from navigator.onLine, which is real.')) +
+      list(row(T('الحالة', 'Status'), (navigator.onLine ? T('متصل', 'Connected') : T('مقفول', 'Offline'))) + row(T('نوع الاتصال', 'Connection'), (navigator.connection && navigator.connection.effectiveType) || '—')),
+      (body) => {
+        body.querySelector('[data-nvsw="wifi"]').addEventListener('click', e => { S().wifi = !S().wifi; e.currentTarget.classList.toggle('is-on', S().wifi); save(); apply(); });
+        body.querySelector('#nvWifiName').addEventListener('input', e => { S().wifiName = e.target.value || 'Wi-Fi'; save(); apply(); });
+      }),
+
+    cell: () => openPage('Cellular',
+      list(row(T('الحالة', 'Status'), (navigator.onLine ? T('متصل بالإنترنت', 'Online') : T('مقفول', 'Offline'))) +
+        row(T('نوع الشبكة', 'Network type'), (navigator.connection && navigator.connection.effectiveType) || T('غير معروف', 'Unknown')) +
+        row(T('الطيران', 'Airplane'), S().airplane ? T('مفعّل', 'On') : T('مقفول', 'Off')) ) +
+      note(T('نوع الشبكة جاي من navigator.connection، وده أقصى حاجة المتصفح بيسمح بيها.', 'The network type comes from navigator.connection, the most a browser will expose.'))),
+
+    notif: () => openPage(T('الإشعارات', 'Notifications'),
+      '<div class="listhead">' + T('السماح بالإشعارات', 'Allow notifications') + '</div>' +
+      list([['store','Nova Store'],['camera','Camera'],['photos','Photos'],['timer',T('المؤقت','Timer')],['settings','System'],['weather','Weather']]
+        .map(a => '<div class="row"><div class="row__label">' + a[1] + '</div>' + sw(S().notif[a[0]] !== false, 'n_' + a[0]) + '</div>').join('')) +
+      note(T('الإشعارات دي جوه NOVA بس. إشعارات النظام الحقيقية محتاجة خدمة Push، ومش متاحة لصفحة على GitHub Pages.', 'These notifications are inside NOVA only. Real system notifications need a push service, which a GitHub Pages page cannot use.')),
+      (body) => {
+        body.querySelectorAll('[data-nvsw^="n_"]').forEach(el => el.addEventListener('click', () => {
+          const k = el.dataset.nvsw.slice(2);
+          S().notif[k] = S().notif[k] === false;
+          el.classList.toggle('is-on', S().notif[k] !== false);
+          save();
+        }));
+      }),
+
+    sounds: () => openPage(T('الأصوات', 'Sounds'),
+      list('<div class="row"><div class="row__label">' + T('أصوات النظام', 'System sounds') + '</div>' + sw(S().sounds !== false, 'sounds') + '</div>') +
+      note(T('بيتحكم في نغمة الأصوات جوه NOVA.', 'Controls the sound feedback inside NOVA.')),
+      (body) => {
+        body.querySelector('[data-nvsw="sounds"]').addEventListener('click', e => {
+          S().sounds = S().sounds === false;
+          e.currentTarget.classList.toggle('is-on', S().sounds !== false);
+          save();
+        });
+      }),
+
+    wallpaper: () => openPage(T('الخلفية', 'Wallpaper'),
+      '<div class="listhead">' + T('اختار خلفية', 'Choose a wallpaper') + '</div>' +
+      list(['Aurora','Sunset','Graphite','Lagoon','Sand','Midnight','Nova'].map((w, i) =>
+        '<div class="row row--tap" data-nvwp="' + (i + 1) + '"><div class="row__label">' + w + '</div><div class="row__val">' + ((+S().wallpaper || 1) === i + 1 ? '✓' : '') + '</div></div>').join('')),
+      (body) => {
+        body.querySelectorAll('[data-nvwp]').forEach(r => r.addEventListener('click', () => {
+          S().wallpaper = +r.dataset.nvwp; save(); apply();
+          body.querySelectorAll('[data-nvwp] .row__val').forEach(v => v.textContent = '');
+          r.querySelector('.row__val').textContent = '✓';
+          OS.toast(T('اتغيرت الخلفية', 'Wallpaper changed'));
+        }));
+      }),
+
+    about: () => openPage(T('حول الجهاز', 'About'),
+      list(row(T('الاسم', 'Name'), 'NOVA') +
+        row(T('الإصدار', 'Version'), (document.title || '').replace(/^NOVA\s*/, '') || '27') +
+        row(T('الجهاز', 'Device'), 'NOVA (Web)') +
+        row(T('الشاشة', 'Screen'), window.innerWidth + ' × ' + window.innerHeight) +
+        row(T('اللغة', 'Language'), T('العربية', 'English')) +
+        row(T('المتصفح', 'Browser'), (navigator.userAgent.match(/(Chrome|Safari|Firefox|Edg)\/[\d.]+/) || ['—'])[0])) +
+      note(T('البطارية والشبكة والطقس والخرايط بيانات حقيقية.', 'Battery, network, weather and maps are real data.'))),
+
+    storage: () => {
+      const items = Object.keys(localStorage).map(k => {
+        const v = localStorage.getItem(k) || '';
+        return { k, bytes: (k.length + v.length) * 2 };
+      }).sort((a, b) => b.bytes - a.bytes);
+      const total = items.reduce((n, i) => n + i.bytes, 0);
+      openPage(T('التخزين', 'Storage'),
+        list(row(T('المستخدم', 'Used'), (total / 1024).toFixed(1) + ' KB')) +
+        '<div class="listhead">' + T('مفاتيح محفوظة', 'Saved keys') + '</div>' +
+        list(items.slice(0, 12).map(i => row('<span style="font-size:13px">' + esc(i.k) + '</span>', (i.bytes / 1024).toFixed(1) + ' KB')).join('')) +
+        note(T('ده كل اللي NOVA محفوظ في المتصفح دلوقتي.', 'This is everything NOVA has stored in the browser right now.')));
+    },
+
+    reset: () => openPage(T('مسح بيانات البروتوتايب', 'Reset prototype data'),
+      list(row(T('المسح', 'Reset'), '')) +
+      note(T('هيتشال كل حاجة محفوظة ويرجع الجهاز جديد.', 'Everything saved will be removed and the device starts fresh.')) +
+      '<div style="padding:12px"><button id="nvResetGo" style="width:100%;padding:13px;border-radius:12px;background:#ff453a;color:#fff;font-weight:600">' + T('امسح كل حاجة', 'Erase everything') + '</button></div>',
+      (body) => {
+        body.querySelector('#nvResetGo').addEventListener('click', () => {
+          if(OS.novaAlert){
+            OS.novaAlert({ title: T('مسح البيانات', 'Erase data'),
+              msg: T('هيتشال كل حاجة محفوظة على الجهاز ده. مفيش رجوع.', 'Everything saved on this device will be removed. It cannot be undone.'),
+              actions: [{ label: T('إلغاء', 'Cancel') }, { label: T('امسح', 'Erase'), danger: true, run: () => { try{ localStorage.clear(); }catch(e){} location.reload(); } }] });
+          }
+        });
+      })
+  };
+
+  document.addEventListener('click', e => {
+    const r = e.target && e.target.closest ? e.target.closest('#appview .row[data-open]') : null;
+    if(!r) return;
+    const key = r.dataset.open;
+    if(!PAGES[key]) return;
+    e.stopPropagation();
+    e.preventDefault();
+    try{ PAGES[key](); }catch(err){}
+  }, true);
+
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('.navbar__btn') : null;
+    if(!b || !b.dataset.nvBack) return;
+    b.dataset.nvBack = '';
+    try{ OS.openApp('settings', null); }catch(err){}
+  }, true);
+})();
+
 /* ============ 9. an app can never open blank or crash silently ============ */
 (function appSafetyNet(){
   const navBar = NOVA.navBar;
