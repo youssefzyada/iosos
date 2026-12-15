@@ -1799,6 +1799,184 @@ function start(){
   else { setInterval(paintDate, 4000); }
 })();
 
+/* ============ 8e. reset, account: erase, delete, add, sign out ============ */
+(function resetAccount(){
+  const ACC = 'nova.account';
+  const getAcc = () => { try{ return JSON.parse(localStorage.getItem(ACC) || 'null'); } catch(e){ return null; } };
+  const setAcc = a => { try{ localStorage.setItem(ACC, JSON.stringify(a)); } catch(e){} };
+  const isEn = () => { try{ return OS.v6.lang() === 'en'; } catch(e){ return false; } };
+  const T = (ar, en) => isEn() ? en : ar;
+
+  const st = document.createElement('style');
+  st.textContent = `
+  .nv-ov{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:26px;
+    background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
+  .nv-alert{width:100%;max-width:286px;border-radius:16px;overflow:hidden;text-align:center;color:#fff;
+    background:rgba(44,44,48,.94);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:0 30px 70px rgba(0,0,0,.55);font-family:inherit;}
+  .nv-alert__body{padding:18px 18px 14px;}
+  .nv-alert__body b{display:block;font-size:16.5px;font-weight:600;letter-spacing:-.01em;}
+  .nv-alert__body p{margin:6px 0 0;font-size:12.8px;line-height:1.42;opacity:.82;}
+  .nv-alert__body input{width:100%;margin-top:9px;padding:10px 11px;border-radius:10px;border:0;
+    background:rgba(255,255,255,.13);color:#fff;font:inherit;font-size:14px;}
+  .nv-alert__acts{display:flex;border-top:.5px solid rgba(255,255,255,.16);}
+  .nv-alert__acts button{flex:1;padding:13px 8px;font:inherit;font-size:16px;color:#0a84ff;background:none;border:0;}
+  .nv-alert__acts button+button{border-left:.5px solid rgba(255,255,255,.16);}
+  .nv-alert__acts button.is-danger{color:#ff453a;font-weight:600;}
+  .nv-alert__acts button.is-bold{font-weight:600;}
+  .nv-alert__acts button:active{background:rgba(255,255,255,.07);}
+  `;
+  document.head.appendChild(st);
+
+  function box(opt){
+    const ov = document.createElement('div'); ov.className = 'nv-ov';
+    ov.innerHTML = '<div class="nv-alert" role="alertdialog" aria-modal="true"><div class="nv-alert__body"><b></b><p></p><div class="nv-extra"></div></div><div class="nv-alert__acts"></div></div>';
+    ov.querySelector('b').textContent = opt.title;
+    ov.querySelector('p').textContent = opt.msg || '';
+    if(opt.extra) ov.querySelector('.nv-extra').innerHTML = opt.extra;
+    const acts = ov.querySelector('.nv-alert__acts');
+    (opt.actions || []).forEach(a => {
+      const b = document.createElement('button');
+      b.textContent = a.label;
+      if(a.danger) b.className = 'is-danger';
+      b.addEventListener('click', () => { ov.remove(); try{ if(a.run) a.run(ov); }catch(e){} });
+      acts.appendChild(b);
+    });
+    document.body.appendChild(ov);
+    return ov;
+  }
+
+  function paintProfile(){
+    const a = getAcc();
+    const name = a && a.name ? a.name : T('بدون حساب', 'No account');
+    document.querySelectorAll('.profile__meta b').forEach(el => {
+      if(el.textContent !== name) el.textContent = name;
+    });
+  }
+
+  function eraseAll(){
+    box({
+      title: T('مسح كل المحتوى والإعدادات', 'Erase All Content and Settings'),
+      msg: T('هيتشال كل حاجة على الجهاز ده: التطبيقات اللي نزّلتها، الصور، الملفات، التذكيرات، الملاحظات، الإعدادات والحساب. مفيش رجوع بعد كده.',
+              'This removes everything on this device: downloaded apps, photos, files, reminders, notes, settings and the account. It cannot be undone.'),
+      actions: [
+        { label: T('إلغاء', 'Cancel') },
+        { label: T('امسح', 'Erase'), danger: true, run: () => {
+            try{ localStorage.clear(); }catch(e){}
+            location.reload();
+          } }
+      ]
+    });
+  }
+
+  function deleteAccount(){
+    const a = getAcc();
+    if(!a){
+      box({ title: T('مفيش حساب', 'No account'),
+            msg: T('الجهاز ده مش مسجّل بحساب دلوقتي.', 'This device is not signed in to an account.'),
+            actions: [{ label: T('تمام', 'OK'), bold: true }] });
+      return;
+    }
+    box({
+      title: T('حذف الحساب', 'Delete Account'),
+      msg: T('هيتشال حساب "' + a.name + '" من الجهاز ده. الصور والملفات والتطبيقات هتفضل زي ما هي، وأي حساب تاني تقدر تضيفه بعدها.',
+              'The account "' + a.name + '" will be removed from this device. Photos, files and apps stay where they are, and you can add another account after.'),
+      actions: [
+        { label: T('إلغاء', 'Cancel') },
+        { label: T('احذف', 'Delete'), danger: true, run: () => {
+            try{ localStorage.removeItem(ACC); }catch(e){}
+            paintProfile();
+            OS.toast(T('اتحذف الحساب من الجهاز', 'Account removed from this device'));
+          } }
+      ]
+    });
+  }
+
+  function addAccount(){
+    const a = getAcc();
+    const ov = box({
+      title: T('إضافة حساب', 'Add Account'),
+      msg: T('اكتب الاسم والإيميل اللي عايز الجهاز يشتغل بيهم.', 'Enter the name and email this device should use.'),
+      extra: '<input id="nvAccName" placeholder="' + T('الاسم', 'Name') + '" autocomplete="off">' +
+             '<input id="nvAccMail" placeholder="' + T('الإيميل', 'Email') + '" inputmode="email" autocomplete="off">',
+      actions: [
+        { label: T('إلغاء', 'Cancel') },
+        { label: T('أضف', 'Add'), bold: true, run: (host) => {
+            const n = (host.querySelector('#nvAccName').value || '').trim();
+            const m = (host.querySelector('#nvAccMail').value || '').trim();
+            if(!n){ OS.toast(T('اكتب اسم الأول', 'Type a name first')); return; }
+            setAcc({ name: n, email: m || (n.replace(/\s+/g, '.').toLowerCase() + '@nova.id') });
+            paintProfile();
+            OS.toast(T('الحساب اتضاف', 'Account added'));
+            try{ if(OS.openApp) OS.openApp('settings', null); }catch(e){}
+            setTimeout(paintProfile, 60);
+          } }
+      ]
+    });
+    if(a && a.name){ ov.querySelector('#nvAccName').value = ''; }
+    setTimeout(() => { const i = ov.querySelector('#nvAccName'); if(i) i.focus(); }, 60);
+  }
+
+  function signOut(){
+    box({
+      title: T('تسجيل الخروج', 'Sign Out'),
+      msg: T('هتخرج من الحساب وترجع لشاشة القفل. كل حاجة على الجهاز هتفضل زي ما هي.',
+              'You will be signed out and taken to the lock screen. Everything on the device stays as it is.'),
+      actions: [
+        { label: T('إلغاء', 'Cancel') },
+        { label: T('اخرج', 'Sign Out'), danger: true, run: () => {
+            try{ localStorage.setItem('nova.signedout', '1'); }catch(e){}
+            const lk = document.getElementById('lock');
+            if(lk){ lk.classList.remove('is-unlocked', 'is-hidden'); document.body.classList.add('is-locked'); }
+            OS.toast(T('اتسجل الخروج', 'Signed out'));
+          } }
+      ]
+    });
+  }
+
+  const CHEV = '<svg class="row__chev" viewBox="0 0 8 13"><path d="M1.4 1l5 5.5-5 5.5"/></svg>';
+  const ROWS = () => [
+    { id: 'nvErase', label: T('مسح كل المحتوى والإعدادات', 'Erase All Content and Settings'), danger: true, run: eraseAll },
+    { id: 'nvDelAcc', label: T('حذف الحساب', 'Delete Account'), danger: true, run: deleteAccount },
+    { id: 'nvAddAcc', label: T('إضافة حساب', 'Add Account'), run: addAccount },
+    { id: 'nvSignOut', label: T('تسجيل الخروج', 'Sign Out'), run: signOut }
+  ];
+
+  function inject(host){
+    if(!host || host.querySelector('#nvResetGroup')) return;
+    const head = document.createElement('div');
+    head.className = 'listhead'; head.id = 'nvResetGroup';
+    head.textContent = T('عام', 'General');
+    const list = document.createElement('div');
+    list.className = 'list list--grouped';
+    ROWS().forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'row row--tap';
+      row.id = r.id;
+      row.innerHTML = '<div class="row__ico" style="--g1:' + (r.danger ? '#ff453a' : '#0a84ff') + '">' +
+        '<svg viewBox="0 0 24 24"><path d="M12 2.6l8 3.2v6.1c0 4.6-3.2 8.1-8 9.5-4.8-1.4-8-4.9-8-9.5V5.8z" fill="none" stroke="#fff" stroke-width="1.8"/></svg></div>' +
+        '<div class="row__label"' + (r.danger ? ' style="color:#ff453a"' : '') + '>' + r.label + '</div>' + CHEV;
+      row.addEventListener('click', () => { try{ r.run(); }catch(e){} });
+      list.appendChild(row);
+    });
+    const anchor = host.querySelector('#v5WpRow') || host.querySelector('.listhead');
+    if(anchor && anchor.parentElement){ anchor.parentElement.appendChild(head); anchor.parentElement.appendChild(list); }
+    else { host.querySelector('.app__body, .app__inner, .app')?.appendChild(head); }
+    paintProfile();
+  }
+
+  const origSettings = IMPL.settings;
+  if(typeof origSettings === 'function'){
+    IMPL.settings = function(host, app){
+      const r = origSettings.call(this, host, app);
+      try{ inject(host); }catch(e){}
+      return r;
+    };
+  }
+  setTimeout(() => { try{ paintProfile(); }catch(e){} }, 800);
+  OS.novaAlert = box;
+})();
+
 /* ============ 9. an app can never open blank or crash silently ============ */
 (function appSafetyNet(){
   const navBar = NOVA.navBar;
