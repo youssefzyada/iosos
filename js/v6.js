@@ -658,6 +658,65 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
      'Type a reminder above and press Add, and it stays saved.'],
     ['+0.31% خلال ٢٤ ساعة', '+0.31% in 24 hours']
   );
+  /* ---- 24-hour time: the switch flipped a flag nothing read. paintClock always drew
+     24-hour text, so the toggle looked dead. Format every clock from the setting now. ---- */
+  (function clock24(){
+    const st = () => { try{ return !!(window.V4 && window.V4.settings && window.V4.settings.clock24); } catch(e){ return true; } };
+    const pad2 = n => String(n).padStart(2, '0');
+    const isEn = () => { try{ return LANG === 'en'; } catch(e){ return false; } };
+    const fmt = (h, m) => {
+      if(st()) return pad2(h) + ':' + pad2(m);
+      const h12 = (h % 12) || 12;
+      return h12 + ':' + pad2(m) + ' ' + (isEn() ? (h < 12 ? 'AM' : 'PM') : (h < 12 ? 'ص' : 'م'));
+    };
+    OS.fmtClock = fmt;
+    const orig = OS.paintClock;
+    if(typeof orig === 'function'){
+      OS.paintClock = function(){
+        const r = orig.apply(this, arguments);
+        try{
+          const d = OS.now();
+          const t = fmt(d.getHours(), d.getMinutes());
+          ['sbTime', 'lockTime', 'ncTime'].forEach(id => {
+            const el = document.getElementById(id);
+            if(el && el.textContent !== t) el.textContent = t;
+          });
+        }catch(e){}
+        return r;
+      };
+    }
+    function convert(){
+      const on = st();
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+      let n, guard = 0;
+      while((n = w.nextNode()) && guard++ < 8000){
+        const t = n.nodeValue, s2 = t.trim();
+        const m = s2.match(/^(\d{1,2}):(\d{2})(?:\s?(AM|PM|ص|م))?$/);
+        if(!m) continue;
+        const h = +m[1];
+        if(h > 23) continue;
+        if(!on){
+          const want = fmt(h, +m[2]);
+          if(s2 !== want) n.nodeValue = t.replace(s2, want);
+        } else if(m[3]){
+          let h24 = h % 12;
+          if(m[3] === 'PM' || m[3] === 'م') h24 += 12;
+          const want = pad2(h24) + ':' + m[2];
+          if(s2 !== want) n.nodeValue = t.replace(s2, want);
+        }
+      }
+    }
+    let tmr = null;
+    const schedule = () => { if(tmr) return; tmr = setTimeout(() => { tmr = null; try{ convert(); }catch(e){} }, 90); };
+    new MutationObserver(schedule).observe(document.body, {childList: true, subtree: true, characterData: true});
+    document.addEventListener('click', e => {
+      const sw = e.target && e.target.closest ? e.target.closest('[data-v4sw="clock24"]') : null;
+      if(!sw) return;
+      setTimeout(() => { try{ if(OS.paintClock) OS.paintClock(); convert(); }catch(e){} }, 60);
+    }, true);
+    setTimeout(schedule, 400);
+  })();
+
   /* ---- Clock: the offset label was computed from clock strings without handling the
      midnight wrap, so Tokyo showed -17 h instead of +7 h and Dubai -22 h instead of +2 h.
      Recompute it from the rendered times and only touch the label when the number changed. ---- */
