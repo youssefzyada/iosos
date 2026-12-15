@@ -2513,6 +2513,9 @@ function start(){
     ['example.com', 'https://example.com/']
   ];
   const host = u => { try{ return new URL(u).host.replace(/^www\./, ''); }catch(e){ return u; } };
+  /* sites that are known to refuse being framed (X-Frame-Options / CSP frame-ancestors) */
+  const NOEMBED = ['google.', 'youtube.', 'youtu.be', 'x.com', 'twitter.com', 'facebook.', 'instagram.', 'whatsapp.', 'github.', 'gmail.', 'mail.google.', 'bing.', 'amazon.', 'linkedin.', 'reddit.', 'tiktok.', 'paypal.', 'apple.com', 'microsoft.', 'netflix.', 'openai.', 'chatgpt.', 'telegram.', 'snapchat.', 'yahoo.', 'duckduckgo.', 'stackoverflow.', 'notion.', 'figma.', 'drive.google.'];
+  const noEmbed = u => { const h = host(u).toLowerCase(); return NOEMBED.some(d => h === d.replace(/\.$/, '') || h.indexOf(d) === 0 || h.indexOf('.' + d) >= 0); };
   function state(){
     let s = null;
     try{ s = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
@@ -2632,7 +2635,7 @@ function start(){
 
     function blockedPage(url){
       view.innerHTML = '<div class="sf__blocked"><div style="font-size:32px">🔒</div><h3>' +
-        T('الموقع ده مش بيسمح يفتح جوه تطبيق', 'This site will not open inside an app') + '</h3><p>' + esc(url) + '</p>' +
+        T('الموقع ده بيرفض يفتح جوه تطبيق', 'This site refuses to be embedded') + '</h3><p>' + esc(url) + '</p>' +
         '<button id="sfOut2">' + T('افتحه في Safari', 'Open in Safari') + '</button>' +
         '<button class="ghost" id="sfBack2">' + T('رجوع', 'Back') + '</button></div>';
       view.querySelector('#sfOut2').addEventListener('click', () => openOutside(url));
@@ -2650,6 +2653,7 @@ function start(){
     function renderView(){
       const t = cur();
       if(!t.url){ startPage(); return; }
+      if(!t.blocked && noEmbed(t.url)){ t.blocked = true; save(); }
       if(t.blocked){ blockedPage(t.url); return; }
       view.innerHTML = '';
       const fr = document.createElement('iframe');
