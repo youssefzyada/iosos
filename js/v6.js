@@ -227,15 +227,15 @@ function addEditorButton(){
 function relabel(){
   document.querySelectorAll('.listhead').forEach(h => {
     const v = h.textContent.trim();
-    if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7' || v === 'NOVA 7.1' || v === 'NOVA 27') h.textContent = 'NOVA 27.5';
+    if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7' || v === 'NOVA 7.1' || v === 'NOVA 27' || v === 'NOVA 27.5') h.textContent = 'NOVA 27.9';
   });
   document.querySelectorAll('[data-v4cc="nova"] span').forEach(sp => {
     const cur = sp.textContent.trim();
-    if(/^NOVA/.test(cur) && cur !== 'NOVA 27.5') sp.textContent = 'NOVA 27.5';
+    if(/^NOVA/.test(cur) && cur !== 'NOVA 27.9') sp.textContent = 'NOVA 27.9';
   });
   document.querySelectorAll('.home__hint').forEach(h => {
     const txt = h.textContent;
-    if(txt.indexOf('NOVA 27.5') < 0 && txt.trim()) h.textContent = txt.trim().replace(/ · NOVA 27(\.\d)?$/, '') + ' · NOVA 27.5';
+    if(txt.indexOf('NOVA 27.9') < 0 && txt.trim()) h.textContent = txt.trim().replace(/ · NOVA 27(\.\d)?$/, '') + ' · NOVA 27.9';
   });
 }
 new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
@@ -858,6 +858,16 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['الأسهم دي بيانات توضيحية جوه البروتوتايب، مش أسعار حقيقية.',
      'These stocks are demo data inside the prototype, not real prices.'],
     ['USD', 'USD']
+  );
+  PAIRS.push(
+    ['7.1 متاح · حذف التطبيقات بضغطة مطوّلة، تطبيق التليفون كامل، واختيار اللغة عربية فصحى أو إنجليزية.',
+     '7.1 is out · delete apps with a long press, the full Phone app, and Arabic or English.'],
+    ['6.0 نزل · تطبيق Voice Memos بيسجّل من الميكروفون، ومحرّر صور بتدوير وقص وفلاتر وتعيين خلفية.',
+     '6.0 is out · Voice Memos records from the microphone, and a photo editor with rotate, crop, filters and wallpaper.'],
+    ['5.0 نزل · Terminal بيحكم النظام، ملفات حقيقية، وبحث بيلاقي المحتوى. اسحب للصفحة التانية.',
+     '5.0 is out · Terminal drives the system, real files, and search that finds content. Swipe to the second page.'],
+    ['5.0 نزل · اختار خلفية من صورك من الإعدادات، وبقت آخر صورة على الصفحة التانية.',
+     '5.0 is out · pick a wallpaper from your photos in Settings, and the latest photo sits on the second page.']
   );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
@@ -1598,7 +1608,7 @@ function placeMemos(){
 
 /* ============ 4. what's new + version ============ */
 function v7SheetHtml(){
-  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 27.5</h3>' +
+  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 27.9</h3>' +
     '<p>اللي اتضاف في النسخة دي:</p>' +
     '<div class="v5-new__row"><b>الإصدار 27</b><span>النسخة بقت رقمها 27، زي نسخة الكمبيوتر.</span></div>' +
     '<div class="v5-new__row"><b>واجهة مترجمة</b><span>معظم التطبيقات بقت بتتحول للإنجليزي بالكامل من الإعدادات: الطقس، الكتب، الصحة، المحفظة، التيرمنال، الخرايط، الساعة، الكاميرا، التليفون، الملفات، والإعدادات.</span></div>' +
@@ -1629,7 +1639,7 @@ document.addEventListener('click', e => {
 }, true);
 (function version(){
   const sub = document.querySelector('.boot__sub');
-  if(sub) sub.textContent = 'الإصدار 27.5';
+  if(sub) sub.textContent = 'الإصدار 27.9';
 })();
 
 function start(){
@@ -1721,6 +1731,31 @@ function start(){
     top.insertBefore(bar, top.firstChild);
   }
 
+  const WX_EN = {
+    'صافي':'Clear','صافي غالباً':'Mostly clear','غيوم متفرقة':'Partly cloudy','غائم':'Cloudy',
+    'شبورة':'Fog','شبورة متجمدة':'Freezing fog','رذاذ خفيف':'Light drizzle','رذاذ':'Drizzle',
+    'رذاذ كثيف':'Heavy drizzle','رذاذ متجمد':'Freezing drizzle','مطر خفيف':'Light rain','مطر':'Rain',
+    'مطر غزير':'Heavy rain','مطر متجمد':'Freezing rain','ثلج خفيف':'Light snow','ثلج':'Snow',
+    'ثلج كثيف':'Heavy snow','حبيبات ثلج':'Snow grains','زخات مطر':'Rain showers','زخات قوية':'Heavy showers',
+    'زخات عنيفة':'Violent showers','زخات ثلج':'Snow showers','عاصفة رعدية':'Thunderstorm',
+    'رعد وحبيبات':'Thunder and hail','غير معروف':'Unknown'
+  };
+  function paintWx(){
+    const host = document.getElementById('lockWx');
+    if(!host) return;
+    const w = window.LIVE && window.LIVE.wx;
+    if(!w) return;
+    const span = host.querySelector('span');
+    if(!span) return;
+    const en = (function(){ try{ return OS.v6.lang() === 'en'; }catch(e){ return false; } })();
+    let label = '';
+    try{ label = window.LIVE.codeLabel(w.code); }catch(e){}
+    if(en) label = WX_EN[label] || label;
+    const city = en ? 'Cairo' : 'القاهرة';
+    const want = w.temp + '° ' + label + ' · ' + city;
+    if(span.textContent.trim() !== want) span.textContent = want;
+  }
+
   function syncStatus(){
     const pct = document.getElementById('lwBattPct');
     const out = lock.querySelector('.lock__battpct');
@@ -1782,7 +1817,7 @@ function start(){
   const refresh = () => {
     if(busy) return;
     busy = true;
-    try { syncStatus(); paintDate(); paintNotifs(); } catch(e){} finally { busy = false; }
+    try { syncStatus(); paintDate(); paintWx(); paintNotifs(); } catch(e){} finally { busy = false; }
   };
   const mo = new MutationObserver(() => { setTimeout(refresh, 0); });
   const nh = document.getElementById('lockNotifs');
@@ -1949,6 +1984,10 @@ function start(){
     head.textContent = T('عام', 'General');
     const list = document.createElement('div');
     list.className = 'list list--grouped';
+    const ver = document.createElement('div');
+    ver.className = 'row';
+    ver.innerHTML = '<div class="row__label">' + T('الإصدار', 'Version') + '</div><div class="row__val">27.9</div>';
+    list.appendChild(ver);
     ROWS().forEach(r => {
       const row = document.createElement('div');
       row.className = 'row row--tap';
