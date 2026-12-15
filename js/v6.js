@@ -2589,7 +2589,9 @@ function start(){
         '.sf__loghead{margin:18px 0 7px;font-size:11.5px;opacity:.5;letter-spacing:.04em}',
         '.sf__log button{display:block;width:100%;text-align:start;padding:10px 12px;background:var(--card);border-radius:11px;margin-bottom:6px;font-size:13px;color:var(--ink)}',
         '.sf__log button span{display:block;font-size:11px;opacity:.45;margin-top:2px}',
-        '.sf__note{margin-top:18px;font-size:11.5px;opacity:.5;line-height:1.7}'
+        '.sf__note{margin-top:18px;font-size:11.5px;opacity:.5;line-height:1.7}',
+        '.sf__slow{position:absolute;left:8px;right:8px;top:8px;background:rgba(44,44,48,.94);color:#fff;border-radius:13px;padding:11px 12px;font-size:12px;line-height:1.5;display:flex;gap:10px;align-items:center;z-index:5;box-shadow:0 8px 22px rgba(0,0,0,.3)}',
+        '.sf__slow button{margin-inline-start:auto;background:#0a84ff;color:#fff;font-weight:600;font-size:12px;padding:7px 11px;border-radius:9px;flex:0 0 auto}'
       ].join('');
       document.head.appendChild(st);
     }
@@ -2684,7 +2686,17 @@ function start(){
       fr.setAttribute('sandbox', 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals');
       let settled = false;
       const blocked = () => { if(settled) return; settled = true; t.blocked = true; save(); blockedPage(t.url); };
-      const timer = setTimeout(blocked, 9000);
+      /* a slow site is not a blocked site: after a while show a hint but keep the frame */
+      const timer = setTimeout(() => {
+        if(settled) return;
+        settled = true;
+        if(view.querySelector('.sf__slow')) return;
+        const bar = document.createElement('div');
+        bar.className = 'sf__slow';
+        bar.innerHTML = '<span>' + T('الصفحة لسه بتحمّل. لو فضلت فاضية يبقى الموقع رافض يفتح جوه تطبيق.', 'Still loading. If it stays blank, the site refuses to open inside an app.') + '</span><button>' + T('افتح في Safari', 'Safari') + '</button>';
+        bar.querySelector('button').addEventListener('click', () => openOutside(t.url));
+        view.appendChild(bar);
+      }, 12000);
       fr.addEventListener('load', () => {
         clearTimeout(timer);
         if(settled) return;
