@@ -663,7 +663,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
   (function clock24(){
     const st = () => { try{ return !!(window.V4 && window.V4.settings && window.V4.settings.clock24); } catch(e){ return true; } };
     const pad2 = n => String(n).padStart(2, '0');
-    const isEn = () => { try{ return LANG === 'en'; } catch(e){ return false; } };
+    const isEn = () => { try{ return !!(OS.v6 && OS.v6.lang && OS.v6.lang() === 'en'); } catch(e){ return false; } };
     const fmt = (h, m) => {
       if(st()) return pad2(h) + ':' + pad2(m);
       const h12 = (h % 12) || 12;
@@ -1827,6 +1827,9 @@ function start(){
     try { syncStatus(); paintDate(); paintWx(); paintNotifs(); } catch(e){} finally { busy = false; }
   };
   const mo = new MutationObserver(() => { setTimeout(refresh, 0); });
+  try{
+    new MutationObserver(() => { setTimeout(refresh, 30); }).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+  }catch(e){}
   const nh = document.getElementById('lockNotifs');
   if(nh) mo.observe(nh, {childList: true});
   const bh = document.getElementById('lwBattPct');
