@@ -227,15 +227,15 @@ function addEditorButton(){
 function relabel(){
   document.querySelectorAll('.listhead').forEach(h => {
     const v = h.textContent.trim();
-    if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7' || v === 'NOVA 7.1') h.textContent = 'NOVA 27';
+    if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7' || v === 'NOVA 7.1' || v === 'NOVA 27') h.textContent = 'NOVA 27.5';
   });
   document.querySelectorAll('[data-v4cc="nova"] span').forEach(sp => {
     const cur = sp.textContent.trim();
-    if(/^NOVA/.test(cur) && cur !== 'NOVA 27') sp.textContent = 'NOVA 27';
+    if(/^NOVA/.test(cur) && cur !== 'NOVA 27.5') sp.textContent = 'NOVA 27.5';
   });
   document.querySelectorAll('.home__hint').forEach(h => {
     const txt = h.textContent;
-    if(txt.indexOf('NOVA 27') < 0 && txt.trim()) h.textContent = txt.trim() + ' · NOVA 27';
+    if(txt.indexOf('NOVA 27.5') < 0 && txt.trim()) h.textContent = txt.trim().replace(/ · NOVA 27(\.\d)?$/, '') + ' · NOVA 27.5';
   });
 }
 new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
@@ -1538,7 +1538,7 @@ function placeMemos(){
 
 /* ============ 4. what's new + version ============ */
 function v7SheetHtml(){
-  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 27</h3>' +
+  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 27.5</h3>' +
     '<p>اللي اتضاف في النسخة دي:</p>' +
     '<div class="v5-new__row"><b>الإصدار 27</b><span>النسخة بقت رقمها 27، زي نسخة الكمبيوتر.</span></div>' +
     '<div class="v5-new__row"><b>واجهة مترجمة</b><span>معظم التطبيقات بقت بتتحول للإنجليزي بالكامل من الإعدادات: الطقس، الكتب، الصحة، المحفظة، التيرمنال، الخرايط، الساعة، الكاميرا، التليفون، الملفات، والإعدادات.</span></div>' +
@@ -1569,7 +1569,7 @@ document.addEventListener('click', e => {
 }, true);
 (function version(){
   const sub = document.querySelector('.boot__sub');
-  if(sub) sub.textContent = 'الإصدار 27';
+  if(sub) sub.textContent = 'الإصدار 27.5';
 })();
 
 function start(){
@@ -1577,7 +1577,7 @@ function start(){
   try{ addEditorButton(); ensurePhotoWidget(); }catch(e){}
   if(!V.welcome7){
     V.welcome7 = true; saveV();
-    setTimeout(() => OS.notify({appId:'phone', app:'NOVA 27', title:'27 نزل', body:'النسخة بقت 27. واجهة مترجمة، وضع ليلي لكل الشاشات، وإصلاحات في الملفات والتذكيرات والساعة.'}), 2800);
+    setTimeout(() => OS.notify({appId:'phone', app:'NOVA 27.5', title:'27.5 نزل', body:'النسخة بقت 27. واجهة مترجمة، وضع ليلي لكل الشاشات، وإصلاحات في الملفات والتذكيرات والساعة.'}), 2800);
   }
 }
 /* ============ 2k. dark mode dims the wallpaper like iOS does ============ */
