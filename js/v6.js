@@ -2501,6 +2501,199 @@ function start(){
   setTimeout(ensureHome, 700);
 })();
 
+
+/* ============ 8i. Safari: a real browser (address bar, tabs, history, open outside) ============ */
+(function realSafari(){
+  const T = (ar, en) => { try{ return OS.v6.lang() === 'en' ? en : ar; } catch(e){ return ar; } };
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const KEY = 'nova.safari.v1';
+  const FAVS = [
+    ['Wikipedia', 'https://ar.wikipedia.org/'],
+    ['OpenStreetMap', 'https://www.openstreetmap.org/'],
+    ['example.com', 'https://example.com/']
+  ];
+  const host = u => { try{ return new URL(u).host.replace(/^www\./, ''); }catch(e){ return u; } };
+  function state(){
+    let s = null;
+    try{ s = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
+    if(!s || !Array.isArray(s.tabs) || !s.tabs.length) s = { tabs: [{ url: '', hist: [], hi: -1 }], active: 0, log: [] };
+    if(!Array.isArray(s.log)) s.log = [];
+    return s;
+  }
+  const S = state();
+  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+  const cur = () => S.tabs[Math.max(0, Math.min(S.active, S.tabs.length - 1))];
+  function norm(v){
+    v = String(v || '').trim();
+    if(!v) return '';
+    if(/^[a-z]+:\/\//i.test(v)) return v;
+    if(!/\s/.test(v) && /\.[a-z]{2,}/i.test(v)) return 'https://' + v;
+    return 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(v);
+  }
+  function openOutside(url){
+    try{ window.open(url, '_blank', 'noopener'); }catch(e){}
+    try{ OS.toast(T('اتفتح في تاب جديد', 'Opened in a new tab')); }catch(e){}
+  }
+
+  try{
+    if(!document.getElementById('sfCss')){
+      const st = document.createElement('style'); st.id = 'sfCss';
+      st.textContent = [
+        '.sf__body{display:flex;flex-direction:column;padding:0!important;overflow:hidden}',
+        '.sf__tabs{display:flex;gap:6px;overflow-x:auto;padding:7px 8px 5px;background:var(--bg2);border-bottom:1px solid rgba(120,120,128,.18);flex:0 0 auto}',
+        '.sf__tab{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--fill);font-size:12.5px;color:var(--ink);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}',
+        '.sf__tab.is-on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.14);font-weight:600}',
+        '.sf__x{opacity:.45;font-size:11px;padding:0 2px}',
+        '.sf__newtab{padding:6px 11px;border-radius:10px;background:var(--fill);font-size:13px;flex:0 0 auto}',
+        '.sf__addr{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--bg2);flex:0 0 auto}',
+        '.sf__addr input{flex:1;padding:9px 13px;border-radius:11px;border:0;background:var(--fill);color:var(--ink);font-size:13.5px;outline:none!important;unicode-bidi:plaintext;text-align:start;min-width:0}',
+        '.sf__addr button{color:#0a84ff;font-size:17px;font-weight:600;padding:0 2px;flex:0 0 auto}',
+        '.sf__view{flex:1 1 auto;position:relative;background:#fff;overflow:hidden;min-height:0}',
+        '.sf__frame{width:100%;height:100%;border:0;display:block;background:#fff}',
+        '.sf__bar{display:flex;justify-content:space-around;align-items:center;padding:7px 4px;background:var(--bg2);border-top:1px solid rgba(120,120,128,.18);flex:0 0 auto}',
+        '.sf__bar button{font-size:17px;color:#0a84ff;padding:3px 8px;min-width:38px}',
+        '.sf__bar button[disabled]{opacity:.3}',
+        '.sf__blocked{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:30px 22px;text-align:center;background:var(--bg2);height:100%}',
+        '.sf__blocked h3{font-size:16px;font-weight:600;line-height:1.4}',
+        '.sf__blocked p{font-size:11.5px;opacity:.55;word-break:break-all;max-width:250px}',
+        '.sf__blocked button{padding:12px 18px;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:14.5px;width:100%;max-width:262px}',
+        '.sf__blocked button.ghost{background:var(--fill);color:var(--ink)}',
+        '.sf__start{padding:16px 14px 28px;overflow:auto;height:100%;background:var(--bg2)}',
+        '.sf__favs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}',
+        '.sf__favs button{padding:14px 6px;border-radius:13px;background:var(--card);font-size:11.5px;line-height:1.3;color:var(--ink)}',
+        '.sf__loghead{margin:18px 0 7px;font-size:11.5px;opacity:.5;letter-spacing:.04em}',
+        '.sf__log button{display:block;width:100%;text-align:start;padding:10px 12px;background:var(--card);border-radius:11px;margin-bottom:6px;font-size:13px;color:var(--ink)}',
+        '.sf__log button span{display:block;font-size:11px;opacity:.45;margin-top:2px}',
+        '.sf__note{margin-top:18px;font-size:11.5px;opacity:.5;line-height:1.7}'
+      ].join('');
+      document.head.appendChild(st);
+    }
+  }catch(e){}
+
+  IMPL.safari = function(appInner){
+    appInner.innerHTML = '<div class="app sf"><div class="navbar"><div class="navbar__btn" id="sfBackNav"></div><h1>Safari</h1><div class="navbar__btn navbar__btn--right" id="sfPlus"></div></div>' +
+      '<div class="app__body sf__body">' +
+        '<div class="sf__tabs" id="sfTabs"></div>' +
+        '<form class="sf__addr" id="sfForm"><input id="sfUrl" autocomplete="off" spellcheck="false" placeholder="' + T('ابحث أو اكتب لينك', 'Search or enter address') + '"><button type="submit">↵</button></form>' +
+        '<div class="sf__view" id="sfView"></div>' +
+        '<div class="sf__bar">' +
+          '<button id="sfBack">◀</button><button id="sfFwd">▶</button><button id="sfReload">↻</button><button id="sfOut">⤴</button><button id="sfHist">☰</button>' +
+        '</div>' +
+      '</div></div>';
+
+    const q = sel => appInner.querySelector(sel);
+    const tabsEl = q('#sfTabs'), urlEl = q('#sfUrl'), view = q('#sfView');
+
+    function paintTabs(){
+      tabsEl.innerHTML = S.tabs.map((t, i) =>
+        '<button class="sf__tab' + (i === S.active ? ' is-on' : '') + '" data-tab="' + i + '">' + esc(t.url ? host(t.url) : T('صفحة جديدة', 'New Tab')) +
+        (S.tabs.length > 1 ? '<span class="sf__x" data-close="' + i + '">✕</span>' : '') + '</button>').join('') +
+        '<button class="sf__newtab" id="sfNewTab">+</button>';
+      tabsEl.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', e => {
+        const c = e.target.closest('[data-close]');
+        if(c){ closeTab(+c.dataset.close); return; }
+        S.active = +b.dataset.tab; save(); paintAll();
+      }));
+      const nt = tabsEl.querySelector('#sfNewTab');
+      if(nt) nt.addEventListener('click', newTab);
+    }
+    function paintBar(){
+      const t = cur();
+      urlEl.value = t.url || '';
+      const b = q('#sfBack'), f = q('#sfFwd');
+      if(b) b.disabled = !(t.hi > 0);
+      if(f) f.disabled = !(t.hi < t.hist.length - 1);
+    }
+    function paintAll(){ paintTabs(); paintBar(); renderView(); }
+
+    function newTab(){
+      S.tabs.push({ url: '', hist: [], hi: -1 });
+      S.active = S.tabs.length - 1; save(); paintAll();
+      try{ urlEl.focus(); }catch(e){}
+    }
+    function closeTab(i){
+      S.tabs.splice(i, 1);
+      if(!S.tabs.length) S.tabs.push({ url: '', hist: [], hi: -1 });
+      S.active = Math.min(S.active, S.tabs.length - 1);
+      save(); paintAll();
+    }
+    function go(v){
+      const u = norm(v);
+      if(!u) return;
+      const t = cur();
+      t.hist = t.hist.slice(0, t.hi + 1);
+      t.hist.push(u); t.hi = t.hist.length - 1;
+      t.url = u; t.blocked = false;
+      save(); paintTabs(); paintBar(); renderView();
+    }
+    function back(){ const t = cur(); if(t.hi > 0){ t.hi--; t.url = t.hist[t.hi]; t.blocked = false; save(); paintBar(); renderView(); } }
+    function fwd(){ const t = cur(); if(t.hi < t.hist.length - 1){ t.hi++; t.url = t.hist[t.hi]; t.blocked = false; save(); paintBar(); renderView(); } }
+    function reload(){ const t = cur(); if(t.url){ t.blocked = false; renderView(); } }
+
+    function blockedPage(url){
+      view.innerHTML = '<div class="sf__blocked"><div style="font-size:32px">🔒</div><h3>' +
+        T('الموقع ده مش بيسمح يفتح جوه تطبيق', 'This site will not open inside an app') + '</h3><p>' + esc(url) + '</p>' +
+        '<button id="sfOut2">' + T('افتحه في Safari', 'Open in Safari') + '</button>' +
+        '<button class="ghost" id="sfBack2">' + T('رجوع', 'Back') + '</button></div>';
+      view.querySelector('#sfOut2').addEventListener('click', () => openOutside(url));
+      view.querySelector('#sfBack2').addEventListener('click', back);
+    }
+    function startPage(){
+      view.innerHTML = '<div class="sf__start"><div class="sf__favs">' +
+        FAVS.map((f, i) => '<button data-fav="' + i + '">' + esc(f[0]) + '</button>').join('') + '</div>' +
+        (S.log.length ? '<div class="sf__loghead">' + T('آخر الزيارات', 'RECENT') + '</div><div class="sf__log">' +
+          S.log.slice(0, 8).map((l, i) => '<button data-log="' + i + '">' + esc(l.t || host(l.u)) + '<span>' + esc(host(l.u)) + '</span></button>').join('') + '</div>' : '') +
+        '<div class="sf__note">' + T('المواقع اللي بتسمح بالعرض جوه تطبيق بتفتح هنا فعلاً. اللي بترفض بيظهر زرار يفتحها في Safari.', 'Sites that allow embedding really load here. Sites that refuse show a button to open them in Safari.') + '</div></div>';
+      view.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', () => go(FAVS[+b.dataset.fav][1])));
+      view.querySelectorAll('[data-log]').forEach(b => b.addEventListener('click', () => go(S.log[+b.dataset.log].u)));
+    }
+    function renderView(){
+      const t = cur();
+      if(!t.url){ startPage(); return; }
+      if(t.blocked){ blockedPage(t.url); return; }
+      view.innerHTML = '';
+      const fr = document.createElement('iframe');
+      fr.className = 'sf__frame';
+      fr.setAttribute('referrerpolicy', 'no-referrer');
+      fr.setAttribute('sandbox', 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals');
+      let settled = false;
+      const blocked = () => { if(settled) return; settled = true; t.blocked = true; save(); blockedPage(t.url); };
+      const timer = setTimeout(blocked, 9000);
+      fr.addEventListener('load', () => {
+        clearTimeout(timer);
+        if(settled) return;
+        let isBlocked = false;
+        try{
+          const d = fr.contentDocument;
+          if(d && (!d.body || (d.body.childElementCount === 0 && !(d.body.textContent || '').trim()))) isBlocked = true;
+        }catch(e){ isBlocked = false; }
+        if(isBlocked){ blocked(); return; }
+        settled = true;
+        let title = host(t.url);
+        try{ title = (fr.contentWindow && fr.contentWindow.document && fr.contentWindow.document.title) || title; }catch(e){}
+        t.title = title;
+        S.log = [{ u: t.url, t: title, ts: Date.now() }].concat(S.log.filter(x => x.u !== t.url)).slice(0, 40);
+        save(); paintTabs();
+      });
+      fr.src = t.url;
+      view.appendChild(fr);
+    }
+
+    q('#sfForm').addEventListener('submit', e => { e.preventDefault(); go(urlEl.value); urlEl.blur(); });
+    q('#sfBack').addEventListener('click', back);
+    q('#sfFwd').addEventListener('click', fwd);
+    q('#sfReload').addEventListener('click', reload);
+    q('#sfOut').addEventListener('click', () => { const t = cur(); if(t.url) openOutside(t.url); });
+    q('#sfHist').addEventListener('click', () => {
+      const t = cur();
+      t.url = ''; t.blocked = false; save(); paintBar(); startPage();
+    });
+    const plus = q('#sfPlus'); if(plus) plus.addEventListener('click', newTab);
+
+    paintAll();
+  };
+})();
+
 /* ============ 9. an app can never open blank or crash silently ============ */
 (function appSafetyNet(){
   const navBar = NOVA.navBar;
