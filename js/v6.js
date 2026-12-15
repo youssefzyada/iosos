@@ -702,7 +702,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
         } else if(m[3]){
           let h24 = h % 12;
           if(m[3] === 'PM' || m[3] === 'م') h24 += 12;
-          const want = pad2(h24) + ':' + m[2];
+          const want = fmt(h24, +m[2]);
           if(s2 !== want) n.nodeValue = t.replace(s2, want);
         }
       }
@@ -868,6 +868,13 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
      '5.0 is out · Terminal drives the system, real files, and search that finds content. Swipe to the second page.'],
     ['5.0 نزل · اختار خلفية من صورك من الإعدادات، وبقت آخر صورة على الصفحة التانية.',
      '5.0 is out · pick a wallpaper from your photos in Settings, and the latest photo sits on the second page.']
+  );
+  PAIRS.push(
+    ['27.5 نزل', '27.5 is out'],
+    ['27.9 نزل', '27.9 is out'],
+    ['الطقس', 'Weather'],
+    ['النسخة بقت 27. واجهة مترجمة، وضع ليلي لكل الشاشات، وإصلاحات في الملفات والتذكيرات والساعة.',
+     'The build is now 27. Translated interface, dark mode on every screen, and fixes to Files, Reminders and Clock.']
   );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
