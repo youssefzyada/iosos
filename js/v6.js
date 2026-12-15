@@ -1679,8 +1679,8 @@ function start(){
   .lock__sbar svg{display:block;height:11px;width:auto;fill:currentColor;}
   .lock__sbar .lock__batt{display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums;}
   .lock__date{font-size:13px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;opacity:.86;}
-  .lock__time{font-size:clamp(72px,13.2vh,104px);font-weight:600;letter-spacing:-.052em;line-height:.95;
-    text-shadow:0 12px 44px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.28);}
+  .lock__time{font-size:clamp(54px,9.4vh,78px);font-weight:600;letter-spacing:-.045em;line-height:1;
+    white-space:nowrap;text-shadow:0 12px 44px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.28);}
   .lock__wx{margin-top:7px;opacity:.88;}
   .lock__notifs{margin-top:clamp(10px,2vh,18px);gap:9px;}
   .lngroup{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.09));
@@ -1710,7 +1710,9 @@ function start(){
     lock.insertBefore(sc, lock.firstChild);
   }
   const top = lock.querySelector('.lock__top');
-  if(top && !top.querySelector('.lock__sbar')){
+  const sb = lock.querySelector('.lock__sbar');
+  if(sb) sb.remove();
+  if(false && top && !top.querySelector('.lock__sbar')){
     const bar = document.createElement('div'); bar.className = 'lock__sbar';
     bar.innerHTML =
       '<svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.6" width="3" height="6.4" rx="1"/><rect x="9" y="3.2" width="3" height="8.8" rx="1"/><rect x="13.5" y="1" width="3" height="11" rx="1"/></svg>' +
