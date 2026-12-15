@@ -1,9 +1,9 @@
 {
   "name": "NOVA",
   "short_name": "NOVA",
-  "description": "NOVA 27 - a phone OS that runs in a browser.",
+  "description": "NOVA 27.5 - a phone OS that runs in a browser.",
   "id": "/iosos/",
-  "start_url": "./?v=27&src=pwa",
+  "start_url": "./?v=27.5&src=pwa",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone"],
