@@ -4,6 +4,7 @@
 const OS = window.OS, NOVA = window.NOVA, IMPL = window.IMPL, esc = window.escapeHTML, el = window.el;
 const $ = id => document.getElementById(id);
 const MEMO_KEY = 'nova.v6.memos';
+const BUILD = (() => { try{ return (document.title || '').replace(/^NOVA\s*/, '').trim() || '27'; }catch(e){ return '27'; } })();
 const V = OS.lsGet('nova.v6.state', {}) || {};
 const saveV = () => OS.lsSet('nova.v6.state', V);
 
@@ -227,15 +228,15 @@ function addEditorButton(){
 function relabel(){
   document.querySelectorAll('.listhead').forEach(h => {
     const v = h.textContent.trim();
-    if(v === 'NOVA 5' || v === 'NOVA 6' || v === 'NOVA 7' || v === 'NOVA 7.1' || v === 'NOVA 27' || v === 'NOVA 27.5') h.textContent = 'NOVA 27.9';
+    if(/^NOVA/.test(v) && v !== 'NOVA ' + BUILD) h.textContent = 'NOVA ' + BUILD;
   });
   document.querySelectorAll('[data-v4cc="nova"] span').forEach(sp => {
     const cur = sp.textContent.trim();
-    if(/^NOVA/.test(cur) && cur !== 'NOVA 27.9') sp.textContent = 'NOVA 27.9';
+    if(/^NOVA/.test(cur) && cur !== 'NOVA ' + BUILD) sp.textContent = 'NOVA ' + BUILD;
   });
   document.querySelectorAll('.home__hint').forEach(h => {
     const txt = h.textContent;
-    if(txt.indexOf('NOVA 27.9') < 0 && txt.trim()) h.textContent = txt.trim().replace(/ · NOVA 27(\.\d)?$/, '') + ' · NOVA 27.9';
+    if(txt.indexOf('NOVA ' + BUILD) < 0 && txt.trim()) h.textContent = txt.trim().replace(/ · NOVA 27(\.\d+)?$/, '') + ' · NOVA ' + BUILD;
   });
 }
 new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidget(); }catch(e){} })
@@ -1653,7 +1654,7 @@ document.addEventListener('click', e => {
 }, true);
 (function version(){
   const sub = document.querySelector('.boot__sub');
-  if(sub) sub.textContent = 'الإصدار 27.9';
+  if(sub) sub.textContent = 'الإصدار ' + BUILD;
 })();
 
 function start(){
@@ -1661,7 +1662,7 @@ function start(){
   try{ addEditorButton(); ensurePhotoWidget(); }catch(e){}
   if(!V.welcome7){
     V.welcome7 = true; saveV();
-    setTimeout(() => OS.notify({appId:'phone', app:'NOVA 27.5', title:'27.5 نزل', body:'النسخة بقت 27. واجهة مترجمة، وضع ليلي لكل الشاشات، وإصلاحات في الملفات والتذكيرات والساعة.'}), 2800);
+    setTimeout(() => OS.notify({appId:'phone', app:'NOVA ' + BUILD, title: BUILD + ' نزل', body:'النسخة بقت ' + BUILD + '. واجهة مترجمة، وضع ليلي لكل الشاشات، وإصلاحات في الملفات والتذكيرات والساعة.'}), 2800);
   }
 }
 /* ============ 2k. dark mode dims the wallpaper like iOS does ============ */
@@ -2148,7 +2149,7 @@ function start(){
     list.className = 'list list--grouped';
     const ver = document.createElement('div');
     ver.className = 'row';
-    ver.innerHTML = '<div class="row__label">' + T('الإصدار', 'Version') + '</div><div class="row__val">27.9</div>';
+    ver.innerHTML = '<div class="row__label">' + T('الإصدار', 'Version') + '</div><div class="row__val">' + BUILD + '</div>';
     list.appendChild(ver);
     ROWS().forEach(r => {
       const row = document.createElement('div');
@@ -2466,33 +2467,26 @@ function start(){
     hint();
   };
 
-  function addTile(){
-    if(document.querySelector('[data-app="novaSearch"]')) return;
-    const grid = document.querySelector('.home__page .home__grid');
-    if(!grid) return;
-    const src = grid.querySelector('.appicon');
-    if(!src) return;
-    const t = src.cloneNode(true);
-    t.dataset.app = 'novaSearch';
-    const img = t.querySelector('.appicon__img');
-    if(img){
-      img.style.setProperty('--g1', '#0a84ff');
-      img.style.setProperty('--g2', '#5e5ce6');
-      img.style.color = '#fff';
-      img.innerHTML = MAG;
-      const svg = img.querySelector('svg');
-      if(svg){ svg.style.width = '60%'; svg.style.height = '60%'; svg.style.margin = 'auto'; }
-    }
-    const lab = t.querySelector('.appicon__label');
-    if(lab) lab.textContent = 'NOVA Search';
-    t.addEventListener('click', () => { try{ OS.openApp('novaSearch', t); }catch(e){} });
-    grid.appendChild(t);
+  /* register NOVA Search as a real app so the home grid and OS.openApp handle it */
+  const APP = {id:'novaSearch', name:'NOVA Search', ar:'NOVA Search', g1:'#0a84ff', g2:'#5e5ce6', icon:'search'};
+  try{
+    const ic = window.NOVA && NOVA.ICON;
+    if(ic && !ic.search) ic.search = () => '<circle cx="10.5" cy="10.5" r="6.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M15.4 15.4L20.6 20.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>';
+  }catch(e){}
+  try{
+    if(window.NOVA && NOVA.ALL_APPS && !NOVA.ALL_APPS.some(a => a && a.id === 'novaSearch')){ NOVA.ALL_APPS.push(APP); NOVA.APPS.push(APP); }
+  }catch(e){}
+  function ensureHome(){
+    try{
+      const H = OS.home;
+      if(!H || !Array.isArray(H.pages) || !H.pages.length) return;
+      if(H.pages.some(p => Array.isArray(p) && p.indexOf('novaSearch') >= 0)) return;
+      H.pages[0].push('novaSearch');
+      try{ if(OS.lsSet) OS.lsSet('nova.home.v3', H); }catch(e){}
+      try{ if(OS.renderHome) OS.renderHome(); }catch(e){}
+    }catch(e){}
   }
-  const origRender = OS.renderHome;
-  if(typeof origRender === 'function'){
-    OS.renderHome = function(){ const r = origRender.apply(this, arguments); try{ setTimeout(addTile, 30); }catch(e){} return r; };
-  }
-  setTimeout(addTile, 900);
+  setTimeout(ensureHome, 700);
 })();
 
 /* ============ 9. an app can never open blank or crash silently ============ */
