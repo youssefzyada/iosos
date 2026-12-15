@@ -793,6 +793,12 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
     ['سارة حسن', 'Sara Hassan'], ['مريم', 'Maryam'],
     ['الزمالك', 'Zamalek'], ['خان الخليلي', 'Khan el-Khalili'], ['المعادي', 'Maadi'], ['وسط البلد', 'Downtown']
   );
+  PAIRS.push(
+    ['السعر ده حقيقي وجاي من CoinGecko دلوقتي.', 'This price is real and comes from CoinGecko right now.'],
+    ['الأسهم دي بيانات توضيحية جوه البروتوتايب، مش أسعار حقيقية.',
+     'These stocks are demo data inside the prototype, not real prices.'],
+    ['USD', 'USD']
+  );
   const en2ar = {};
   PAIRS.forEach(p => { en2ar[p[1]] = p[0]; });
   function map(text){
@@ -822,6 +828,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
       if((m = f.match(/^([\d.]+) كم$/))) return m[1] + ' km';
       if((m = f.match(/^([\d.]+) م$/))) return m[1] + ' m';
       if((m = f.match(/^([\d.]+) كم\/س$/))) return m[1] + ' km/h';
+      if((m = f.match(/^(.+) خلال ٢٤ ساعة$/))) return m[1] + ' in 24 hours';
       if(f.indexOf('· ') === 0){ const inner = map(f.slice(2)); if(inner) return '· ' + inner; }
       if(f.indexOf(' · ') > -1){
         const parts = f.split(' · ');
