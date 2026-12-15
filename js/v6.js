@@ -2373,6 +2373,8 @@ function start(){
   const MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L21 21"/></svg>';
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const strip = h => String(h || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const looksUrl = t => /^https?:\/\//i.test(t) || (!/\s/.test(t) && /^[^\s@]+\.[a-z]{2,}(\/\S*)?$/i.test(t));
+  const asUrl = t => /^https?:\/\//i.test(t) ? t : 'https://' + t;
 
   function openExternal(url){
     try{ window.open(url, '_blank', 'noopener'); }catch(e){}
@@ -2432,7 +2434,7 @@ function start(){
       out.innerHTML = '<div style="margin-top:26px;text-align:center;opacity:.6;font-size:13px;line-height:1.7">' +
         T('اكتب أي حاجة فوق. النتايج بتظهر هنا، وأي لينك بيفتح في تاب جديد.', 'Type anything above. Results show up here, and any link opens in a new tab.') + '</div>' +
         '<div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;justify-content:center">' +
-          ['القاهرة', 'NOVA', 'أخبار التكنولوجيا'].map(t => '<button data-q="' + t + '" style="padding:8px 12px;border-radius:20px;background:var(--fill);font-size:13px">' + t + '</button>').join('') +
+          ['classtaba.wuaze.com', 'القاهرة', 'NOVA', 'أخبار التكنولوجيا'].map(t => '<button data-q="' + t + '" style="padding:8px 12px;border-radius:20px;background:var(--fill);font-size:13px">' + t + '</button>').join('') +
         '</div>';
       out.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { q.value = b.dataset.q; syncClr(); run(); }));
     };
@@ -2467,6 +2469,25 @@ function start(){
     const run = async () => {
       const term = (q.value || '').trim();
       if(!term) return;
+      if(looksUrl(term)){
+        const url = asUrl(term);
+        openExternal(url);
+        out.innerHTML = '<div class="list" style="margin-top:12px"><div class="row" style="display:block;padding:14px">' +
+            '<div style="font-size:12px;opacity:.6;margin-bottom:4px">' + T('موقع', 'Site') + '</div>' +
+            '<div style="font-size:15px;font-weight:600;color:#0a84ff;word-break:break-all">' + esc(url) + '</div>' +
+            '<div style="font-size:12.5px;opacity:.7;margin-top:6px">' + T('ده لينك، فاتفتح على طول في تاب جديد بدل ما يدوّر عليه.', 'That is a link, so it opened straight away in a new tab instead of being searched.') + '</div>' +
+            '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+              '<button data-act="open" style="padding:9px 14px;border-radius:10px;background:#0a84ff;color:#fff;font-weight:600;font-size:13px">' + T('افتح تاني', 'Open again') + '</button>' +
+              '<button data-act="search" style="padding:9px 14px;border-radius:10px;background:var(--fill);font-size:13px">' + T('دوّر عليه بدل كده', 'Search it instead') + '</button>' +
+            '</div></div></div>';
+        const b1 = out.querySelector('[data-act="open"]'), b2 = out.querySelector('[data-act="search"]');
+        if(b1) b1.addEventListener('click', () => openExternal(url));
+        if(b2) b2.addEventListener('click', async () => {
+          out.innerHTML = '<div style="margin-top:26px;text-align:center;opacity:.6;font-size:13px">' + T('بيدوّر…', 'Searching…') + '</div>';
+          render(await search(term));
+        });
+        return;
+      }
       out.innerHTML = '<div style="margin-top:26px;text-align:center;opacity:.6;font-size:13px">' + T('بيدوّر…', 'Searching…') + '</div>';
       const res = await search(term);
       render(res);
@@ -2508,6 +2529,7 @@ function start(){
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const KEY = 'nova.safari.v1';
   const FAVS = [
+    ['Class Taba', 'https://classtaba.wuaze.com/'],
     ['Wikipedia', 'https://ar.wikipedia.org/'],
     ['OpenStreetMap', 'https://www.openstreetmap.org/'],
     ['example.com', 'https://example.com/']
