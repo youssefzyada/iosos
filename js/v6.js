@@ -1621,7 +1621,8 @@ function placeMemos(){
 
 /* ============ 4. what's new + version ============ */
 function v7SheetHtml(){
-  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA 27.9</h3>' +
+  const BUILD = (document.title || '').replace(/^NOVA\s*/, '') || '27';
+  return '<div class="v4-sheet v5-new"><div class="sheet__grab"></div><h3>NOVA ' + BUILD + '</h3>' +
     '<p>اللي اتضاف في النسخة دي:</p>' +
     '<div class="v5-new__row"><b>الإصدار 27</b><span>النسخة بقت رقمها 27، زي نسخة الكمبيوتر.</span></div>' +
     '<div class="v5-new__row"><b>واجهة مترجمة</b><span>معظم التطبيقات بقت بتتحول للإنجليزي بالكامل من الإعدادات: الطقس، الكتب، الصحة، المحفظة، التيرمنال، الخرايط، الساعة، الكاميرا، التليفون، الملفات، والإعدادات.</span></div>' +
