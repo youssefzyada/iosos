@@ -1851,6 +1851,149 @@ function start(){
   else { setInterval(paintDate, 4000); }
 })();
 
+/* ============ 8d2. account: real sign in, sign out, create, delete ============ */
+(function account(){
+  const AKEY = 'nova.account';
+  const SKEY = 'nova.session';
+  const rd = (k) => { try{ return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } };
+  const wr = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+  const del = (k) => { try{ localStorage.removeItem(k); } catch(e){} };
+  const T = (ar, en) => { try{ return OS.v6.lang() === 'en' ? en : ar; } catch(e){ return ar; } };
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  async function hash(pw, salt){
+    if(!(window.crypto && crypto.subtle)) return 'plain:' + salt + ':' + pw;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pw));
+    return hex(buf);
+  }
+  const api = {
+    get: () => rd(AKEY),
+    session: () => rd(SKEY),
+    signedIn(){ const a = rd(AKEY), s2 = rd(SKEY); return !!(a && s2 && s2.email === a.email); },
+    async create(name, email, pw){
+      const salt = Math.random().toString(36).slice(2, 10);
+      wr(AKEY, { name, email, salt, hash: await hash(pw, salt), since: Date.now() });
+      wr(SKEY, { email, ts: Date.now() });
+      return true;
+    },
+    async signIn(email, pw){
+      const a = rd(AKEY);
+      if(!a || a.email.toLowerCase() !== String(email).toLowerCase()) return 'no-account';
+      const h = await hash(pw, a.salt);
+      if(h !== a.hash) return 'bad-password';
+      wr(SKEY, { email: a.email, ts: Date.now() });
+      return 'ok';
+    },
+    signOut(){ del(SKEY); },
+    remove(){ del(AKEY); del(SKEY); }
+  };
+  OS.account = api;
+
+  function paintProfile(){
+    const a = api.get(), signed = api.signedIn();
+    const name = signed && a ? a.name : T('بدون حساب', 'No account');
+    document.querySelectorAll('.profile__meta b').forEach(el => { if(el.textContent !== name) el.textContent = name; });
+    const sub = document.querySelector('.profile__meta span');
+    if(sub){
+      const want = signed && a ? a.email : 'NOVA ID · iCloud · Media';
+      if(sub.textContent !== want) sub.textContent = want;
+    }
+  }
+  OS.nvPaintProfile = paintProfile;
+
+  const fmtDate = ts => { try{ return new Date(ts).toLocaleDateString(T('ar-EG','en-GB'), {year:'numeric', month:'long', day:'numeric'}); } catch(e){ return ''; } };
+
+  OS.nvRenderAccount = function(openPage){
+    const a = api.get(), signed = api.signedIn();
+    const row = (l, v) => '<div class="row"><div class="row__label">' + l + '</div><div class="row__val">' + v + '</div></div>';
+    const btn = (id, label, bg) => '<div style="padding:10px 12px"><button id="' + id + '" style="width:100%;padding:13px;border-radius:12px;background:' + bg + ';color:#fff;font-weight:600;font-size:15px">' + label + '</button></div>';
+    if(signed && a){
+      openPage(T('الحساب', 'Account'),
+        '<div class="list" style="margin-top:12px">' +
+          row(T('الاسم', 'Name'), a.name) +
+          row(T('الإيميل', 'Email'), a.email) +
+          row(T('عضو من', 'Member since'), fmtDate(a.since)) +
+          row(T('الجهاز', 'Device'), 'NOVA (Web)') +
+        '</div>' +
+        btn('nvSignOut2', T('تسجيل الخروج', 'Sign Out'), '#0a84ff') +
+        btn('nvDelete2', T('حذف الحساب', 'Delete Account'), '#ff453a') +
+        '<div class="settings-note">' + T('الحساب محفوظ على الجهاز ده بس. مفيش سيرفر، ومفيش بيانات بتطلع من المتصفح.', 'The account is stored on this device only. There is no server, and nothing leaves the browser.') + '</div>',
+        (body, back) => {
+          body.querySelector('#nvSignOut2').addEventListener('click', () => {
+            OS.novaAlert({ title: T('تسجيل الخروج', 'Sign Out'),
+              msg: T('هتخرج من الحساب وترجع لشاشة القفل. كل حاجة على الجهاز هتفضل زي ما هي.', 'You will be signed out and taken to the lock screen. Everything on the device stays as it is.'),
+              actions: [{ label: T('إلغاء','Cancel') }, { label: T('اخرج','Sign Out'), danger: true, run: () => {
+                api.signOut(); paintProfile();
+                const lk = document.getElementById('lock');
+                if(lk){ lk.classList.remove('is-unlocked','is-hidden'); document.body.classList.add('is-locked'); }
+                OS.toast(T('اتسجل الخروج', 'Signed out'));
+                try{ OS.openApp('settings', null); }catch(e){}
+              } }] });
+          });
+          body.querySelector('#nvDelete2').addEventListener('click', () => {
+            OS.novaAlert({ title: T('حذف الحساب', 'Delete Account'),
+              msg: T('هيتشال حساب "' + a.name + '" من الجهاز ده نهائي. الصور والملفات والتطبيقات هتفضل.', 'The account "' + a.name + '" will be removed from this device for good. Photos, files and apps stay.'),
+              actions: [{ label: T('إلغاء','Cancel') }, { label: T('احذف','Delete'), danger: true, run: () => {
+                api.remove(); paintProfile();
+                OS.toast(T('اتحذف الحساب', 'Account deleted'));
+                try{ OS.openApp('settings', null); }catch(e){}
+              } }] });
+          });
+        });
+      return;
+    }
+    const hasAccount = !!a;
+    openPage(T('تسجيل الدخول', 'Sign In'),
+      '<div class="list" style="margin-top:12px">' +
+        '<div class="row"><div class="row__label">' + T('الإيميل', 'Email') + '</div><div class="row__val"><input id="nvEmail" inputmode="email" autocomplete="username" style="width:170px;text-align:end" value="' + (hasAccount ? a.email : '') + '"></div></div>' +
+        '<div class="row"><div class="row__label">' + T('كلمة السر', 'Password') + '</div><div class="row__val"><input id="nvPass" type="password" autocomplete="current-password" style="width:150px;text-align:end"></div></div>' +
+      '</div>' +
+      btn('nvSignIn', T('تسجيل الدخول', 'Sign In'), '#0a84ff') +
+      btn('nvCreate', hasAccount ? T('حساب تاني', 'Use another account') : T('إنشاء حساب', 'Create account'), '#3a3d46') +
+      '<div class="settings-note">' + T('الحساب محفوظ على الجهاز ده بس، وكلمة السر بتتحفظ مشفّرة (SHA-256). مفيش سيرفر.', 'The account lives on this device only, and the password is stored hashed (SHA-256). There is no server.') + '</div>',
+      (body, back) => {
+        const email = () => (body.querySelector('#nvEmail').value || '').trim();
+        const pass = () => body.querySelector('#nvPass').value || '';
+        body.querySelector('#nvSignIn').addEventListener('click', async () => {
+          if(!hasAccount){ OS.toast(T('مفيش حساب على الجهاز، اعمل حساب الأول', 'No account on this device yet, create one first')); return; }
+          const r = await api.signIn(email(), pass());
+          if(r === 'ok'){ paintProfile(); OS.toast(T('أهلاً ' + (api.get() || {}).name, 'Welcome back, ' + (api.get() || {}).name)); try{ OS.openApp('settings', null); }catch(e){} }
+          else if(r === 'bad-password'){ OS.toast(T('كلمة السر غلط', 'Wrong password')); }
+          else { OS.toast(T('مفيش حساب بالإيميل ده', 'No account with that email')); }
+        });
+        body.querySelector('#nvCreate').addEventListener('click', () => createPage(openPage));
+      });
+  };
+
+  function createPage(openPage){
+    const row = (l, v) => '<div class="row"><div class="row__label">' + l + '</div><div class="row__val">' + v + '</div></div>';
+    openPage(T('إنشاء حساب', 'Create Account'),
+      '<div class="list" style="margin-top:12px">' +
+        '<div class="row"><div class="row__label">' + T('الاسم', 'Name') + '</div><div class="row__val"><input id="nvNewName" autocomplete="name" style="width:160px;text-align:end"></div></div>' +
+        '<div class="row"><div class="row__label">' + T('الإيميل', 'Email') + '</div><div class="row__val"><input id="nvNewEmail" inputmode="email" autocomplete="email" style="width:170px;text-align:end"></div></div>' +
+        '<div class="row"><div class="row__label">' + T('كلمة السر', 'Password') + '</div><div class="row__val"><input id="nvNewPass" type="password" autocomplete="new-password" style="width:150px;text-align:end"></div></div>' +
+      '</div>' +
+      '<div style="padding:10px 12px"><button id="nvCreateGo" style="width:100%;padding:13px;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:15px">' + T('إنشاء', 'Create') + '</button></div>' +
+      '<div class="settings-note">' + T('كلمة السر ٤ حروف على الأقل. بتتحفظ مشفّرة على الجهاز ده بس.', 'The password needs at least 4 characters. It is stored hashed on this device only.') + '</div>',
+      (body) => {
+        body.querySelector('#nvCreateGo').addEventListener('click', async () => {
+          const n = (body.querySelector('#nvNewName').value || '').trim();
+          const e2 = (body.querySelector('#nvNewEmail').value || '').trim();
+          const p2 = body.querySelector('#nvNewPass').value || '';
+          if(!n){ OS.toast(T('اكتب الاسم', 'Type a name')); return; }
+          if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e2)){ OS.toast(T('الإيميل مش صح', 'That email is not valid')); return; }
+          if(p2.length < 4){ OS.toast(T('كلمة السر ٤ حروف على الأقل', 'Password needs at least 4 characters')); return; }
+          await api.create(n, e2, p2);
+          paintProfile();
+          OS.toast(T('الحساب اتعمل، أهلاً ' + n, 'Account created, welcome ' + n));
+          try{ OS.openApp('settings', null); }catch(err){}
+        });
+      });
+  }
+
+  setTimeout(paintProfile, 900);
+  setInterval(paintProfile, 2500);
+})();
+
 /* ============ 8e. reset, account: erase, delete, add, sign out ============ */
 (function resetAccount(){
   const ACC = 'nova.account';
@@ -1987,12 +2130,14 @@ function start(){
   }
 
   const CHEV = '<svg class="row__chev" viewBox="0 0 8 13"><path d="M1.4 1l5 5.5-5 5.5"/></svg>';
-  const ROWS = () => [
-    { id: 'nvErase', label: T('مسح كل المحتوى والإعدادات', 'Erase All Content and Settings'), danger: true, run: eraseAll },
-    { id: 'nvDelAcc', label: T('حذف الحساب', 'Delete Account'), danger: true, run: deleteAccount },
-    { id: 'nvAddAcc', label: T('إضافة حساب', 'Add Account'), run: addAccount },
-    { id: 'nvSignOut', label: T('تسجيل الخروج', 'Sign Out'), run: signOut }
-  ];
+  const ROWS = () => {
+    const signed = (function(){ try{ return OS.account && OS.account.signedIn(); }catch(e){ return false; } })();
+    const rows = [];
+    rows.push({ id: 'nvAccRow', label: signed ? T('الحساب', 'Account') : T('تسجيل الدخول', 'Sign In'),
+      run: () => { try{ OS.openApp('settings', null); const r = document.querySelector('#appview .row.profile, #appview .row[data-open=account]'); if(r) r.click(); }catch(e){} } });
+    rows.push({ id: 'nvErase', label: T('مسح كل المحتوى والإعدادات', 'Erase All Content and Settings'), danger: true, run: eraseAll });
+    return rows;
+  };
 
   function inject(host){
     if(!host || host.querySelector('#nvResetGroup')) return;
@@ -2100,12 +2245,9 @@ function start(){
   const note = t => '<div class="settings-note">' + t + '</div>';
   const list = inner => '<div class="list" style="margin-top:12px">' + inner + '</div>';
 
+  OS.nvOpenPage = openPage;
   const PAGES = {
-    account: () => openPage(T('NOVA ID', 'NOVA ID'),
-      list(row(T('الاسم', 'Name'), esc(((() => { try{ return (JSON.parse(localStorage.getItem('nova.account') || 'null') || {}).name; } catch(e){ return ''; } })()) || T('بدون حساب', 'No account')))) +
-        row('iCloud', esc(((() => { try{ return (JSON.parse(localStorage.getItem('nova.account') || 'null') || {}).email; } catch(e){ return ''; } })()) || '—')) +
-        row(T('الجهاز', 'Device'), 'NOVA (Web)')) +
-      note(T('ده حسابك في NOVA. مفيش تسجيل دخول حقيقي هنا، البيانات محفوظة على المتصفح بس.', 'This is your NOVA account. There is no real sign-in here; the data lives in this browser only.')),
+    account: () => { if(OS.nvRenderAccount && OS.nvOpenPage) OS.nvRenderAccount(OS.nvOpenPage); },
 
     wifi: () => openPage('Wi-Fi',
       list('<div class="row"><div class="row__label">Wi-Fi</div>' + sw(!!S().wifi, 'wifi') + '</div>' +
