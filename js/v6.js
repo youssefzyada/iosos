@@ -696,6 +696,7 @@ new MutationObserver(() => { try{ addEditorButton(); relabel(); ensurePhotoWidge
         const h = +m[1];
         if(h > 23) continue;
         if(!on){
+          if(m[3]) continue;
           const want = fmt(h, +m[2]);
           if(s2 !== want) n.nodeValue = t.replace(s2, want);
         } else if(m[3]){
