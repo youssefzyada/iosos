@@ -2032,6 +2032,39 @@ function start(){
   OS.novaAlert = box;
 })();
 
+/* ============ 8f. settings: the brightness slider never reached the state ============ */
+(function settingsFixups(){
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if(!el || !el.dataset || el.dataset.range !== 'brightness') return;
+    try{
+      const v = Math.min(1, Math.max(0.25, (+el.value) / 100));
+      if(OS.state) OS.state.brightness = v;
+      if(OS.applyState) OS.applyState();
+    }catch(err){}
+  }, true);
+  // the version row follows whatever the build actually is
+  const build = () => {
+    try{
+      const m = (document.title || '').match(/(\d+(?:\.\d+)?)\s*$/);
+      return m ? m[1] : '';
+    }catch(e){ return ''; }
+  };
+  const paint = () => {
+    const v = build();
+    if(!v) return;
+    document.querySelectorAll('.row').forEach(r => {
+      const l = r.querySelector('.row__label');
+      const val = r.querySelector('.row__val');
+      if(l && val && (l.textContent === 'Version' || l.textContent === 'الإصدار')) {
+        if(val.textContent !== v) val.textContent = v;
+      }
+    });
+  };
+  setInterval(paint, 2000);
+  setTimeout(paint, 900);
+})();
+
 /* ============ 9. an app can never open blank or crash silently ============ */
 (function appSafetyNet(){
   const navBar = NOVA.navBar;
