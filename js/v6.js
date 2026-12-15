@@ -2536,7 +2536,7 @@ function start(){
   ];
   const host = u => { try{ return new URL(u).host.replace(/^www\./, ''); }catch(e){ return u; } };
   /* sites that are known to refuse being framed (X-Frame-Options / CSP frame-ancestors) */
-  const NOEMBED = ['google.', 'youtube.', 'youtu.be', 'x.com', 'twitter.com', 'facebook.', 'instagram.', 'whatsapp.', 'github.', 'gmail.', 'mail.google.', 'bing.', 'amazon.', 'linkedin.', 'reddit.', 'tiktok.', 'paypal.', 'apple.com', 'microsoft.', 'netflix.', 'openai.', 'chatgpt.', 'telegram.', 'snapchat.', 'yahoo.', 'duckduckgo.', 'stackoverflow.', 'notion.', 'figma.', 'drive.google.'];
+  const NOEMBED = ['google.', 'youtube.', 'youtu.be', 'x.com', 'twitter.com', 'facebook.', 'instagram.', 'whatsapp.', 'github.', 'gmail.', 'mail.google.', 'bing.', 'amazon.', 'linkedin.', 'reddit.', 'tiktok.', 'paypal.', 'apple.com', 'microsoft.', 'netflix.', 'openai.', 'chatgpt.', 'telegram.', 'snapchat.', 'yahoo.', 'duckduckgo.', 'stackoverflow.', 'notion.', 'figma.', 'drive.google.', 'wuaze.com'];
   const noEmbed = u => { const h = host(u).toLowerCase(); return NOEMBED.some(d => h === d.replace(/\.$/, '') || h.indexOf(d) === 0 || h.indexOf('.' + d) >= 0); };
   function state(){
     let s = null;
