@@ -1667,6 +1667,136 @@ function start(){
   document.head.appendChild(st);
 })();
 
+/* ============ 8d. lock screen: type, scrim, status row, grouped notifications ============ */
+(function lockScreen(){
+  const st = document.createElement('style');
+  st.id = 'v6-lock-style';
+  st.textContent = `
+  .lock__scrim{position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:linear-gradient(180deg,rgba(0,0,0,.46) 0%,rgba(0,0,0,.14) 24%,rgba(0,0,0,.04) 46%,rgba(0,0,0,.26) 74%,rgba(0,0,0,.6) 100%);}
+  .lock > *{position:relative;z-index:1;}
+  .lock__sbar{display:flex;align-items:center;justify-content:flex-end;gap:5px;height:14px;font-size:11px;font-weight:600;opacity:.92;margin-bottom:2px;}
+  .lock__sbar svg{display:block;height:11px;width:auto;fill:currentColor;}
+  .lock__sbar .lock__batt{display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums;}
+  .lock__date{font-size:13px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;opacity:.86;}
+  .lock__time{font-size:clamp(72px,13.2vh,104px);font-weight:600;letter-spacing:-.052em;line-height:.95;
+    text-shadow:0 12px 44px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.28);}
+  .lock__wx{margin-top:7px;opacity:.88;}
+  .lock__notifs{margin-top:clamp(10px,2vh,18px);gap:9px;}
+  .lngroup{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.09));
+    border-radius:20px;padding:8px 12px 4px;
+    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),inset 0 0 0 .5px rgba(255,255,255,.12),0 10px 24px rgba(0,0,0,.18);}
+  .lngroup__h{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;
+    letter-spacing:.05em;text-transform:uppercase;opacity:.78;margin:2px 0 3px;}
+  .lngroup .notif{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    border-radius:0;border-top:1px solid rgba(255,255,255,.12);padding:7px 0!important;margin:0!important;}
+  .lngroup .notif:first-of-type{border-top:0;}
+  .lngroup .notif__head span{opacity:.7;}
+  .lock__empty{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:clamp(14px,3vh,26px);
+    font-size:12.5px;font-weight:500;opacity:.62;}
+  .lock__empty svg{width:14px;height:14px;fill:currentColor;opacity:.8;}
+  .lock__hint{font-size:12px;font-weight:500;opacity:.62;}
+  .lock.is-unlocked{transform:translateY(-9%) scale(1.045);opacity:0;filter:blur(6px);
+    transition:transform .58s var(--spring),opacity .4s ease,filter .45s ease;}
+  `;
+  document.head.appendChild(st);
+
+  const lock = document.getElementById('lock');
+  if(!lock) return;
+
+  if(!lock.querySelector('.lock__scrim')){
+    const sc = document.createElement('div'); sc.className = 'lock__scrim';
+    lock.insertBefore(sc, lock.firstChild);
+  }
+  const top = lock.querySelector('.lock__top');
+  if(top && !top.querySelector('.lock__sbar')){
+    const bar = document.createElement('div'); bar.className = 'lock__sbar';
+    bar.innerHTML =
+      '<svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.6" width="3" height="6.4" rx="1"/><rect x="9" y="3.2" width="3" height="8.8" rx="1"/><rect x="13.5" y="1" width="3" height="11" rx="1"/></svg>' +
+      '<svg viewBox="0 0 16 12"><path d="M8 10.6a1.4 1.4 0 100-2.8 1.4 1.4 0 000 2.8zM8 5.2c1.5 0 2.9.6 3.9 1.6l1.2-1.2A7.4 7.4 0 008 3.4a7.4 7.4 0 00-5.1 2.2l1.2 1.2A5.5 5.5 0 018 5.2zM8 1.6c2.5 0 4.8 1 6.5 2.6l1.2-1.2A11.2 11.2 0 008 0 11.2 11.2 0 00.3 3l1.2 1.2A9.3 9.3 0 018 1.6z"/></svg>' +
+      '<span class="lock__batt"><span class="lock__battpct">--</span><svg viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/><rect x="2.2" y="2.2" width="15" height="7.6" rx="1.6"/><path d="M23.4 4.2v3.6c1-.3 1.4-.9 1.4-1.8s-.4-1.5-1.4-1.8z" opacity=".55"/></svg></span>';
+    top.insertBefore(bar, top.firstChild);
+  }
+
+  function syncStatus(){
+    const pct = document.getElementById('lwBattPct');
+    const out = lock.querySelector('.lock__battpct');
+    if(out && pct && out.textContent !== pct.textContent) out.textContent = pct.textContent;
+  }
+
+  function paintDate(){
+    const el = document.getElementById('lockDate');
+    if(!el) return;
+    const d = OS.now();
+    const en = (function(){ try{ return OS.v6.lang() === 'en'; }catch(e){ return false; } })();
+    const txt = en
+      ? d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'})
+      : d.toLocaleDateString('ar-EG', {weekday:'long', day:'numeric', month:'long'});
+    if(el.textContent !== txt) el.textContent = txt;
+  }
+
+  function paintNotifs(){
+    const host = document.getElementById('lockNotifs');
+    if(!host) return;
+    const items = [...host.querySelectorAll('.notif')];
+    if(!items.length){
+      if(!host.querySelector('.lock__empty')){
+        host.innerHTML = '<div class="lock__empty"><svg viewBox="0 0 24 24"><path d="M12 22a2.4 2.4 0 002.4-2.2H9.6A2.4 2.4 0 0012 22zm7-5.4l-1.6-1.7V9.6a5.4 5.4 0 00-4.1-5.2V3.6a1.3 1.3 0 10-2.6 0v.8A5.4 5.4 0 006.6 9.6v5.3L5 16.6V18h14z"/></svg>' +
+          '<span data-empty>لا توجد إشعارات جديدة</span></div>';
+      }
+      const sp = host.querySelector('[data-empty]');
+      const en = (function(){ try{ return OS.v6.lang() === 'en'; }catch(e){ return false; } })();
+      const want = en ? 'No new notifications' : 'لا توجد إشعارات جديدة';
+      if(sp && sp.textContent !== want) sp.textContent = want;
+      return;
+    }
+    if(host.querySelector('.lngroup')) return;
+    const groups = new Map();
+    items.slice(0, 5).forEach(n => {
+      const app = (n.querySelector('.notif__head b') || {}).textContent || '';
+      if(!groups.has(app)) groups.set(app, []);
+      groups.get(app).push(n);
+    });
+    const frag = document.createDocumentFragment();
+    let shown = 0;
+    groups.forEach((list, app) => {
+      if(shown >= 3) return;
+      shown++;
+      const wrap = document.createElement('div'); wrap.className = 'lngroup';
+      const head = document.createElement('div'); head.className = 'lngroup__h';
+      head.innerHTML = '<span></span><span></span>';
+      head.firstChild.textContent = app;
+      head.lastChild.textContent = list.length > 1 ? String(list.length) : '';
+      wrap.appendChild(head);
+      list.slice(0, 2).forEach(n => wrap.appendChild(n));
+      frag.appendChild(wrap);
+    });
+    host.innerHTML = '';
+    host.appendChild(frag);
+  }
+
+  let busy = false;
+  const refresh = () => {
+    if(busy) return;
+    busy = true;
+    try { syncStatus(); paintDate(); paintNotifs(); } catch(e){} finally { busy = false; }
+  };
+  const mo = new MutationObserver(() => { setTimeout(refresh, 0); });
+  const nh = document.getElementById('lockNotifs');
+  if(nh) mo.observe(nh, {childList: true});
+  const bh = document.getElementById('lwBattPct');
+  if(bh) mo.observe(bh, {childList: true, characterData: true, subtree: true});
+  setInterval(refresh, 3000);
+  setTimeout(refresh, 300);
+  const origPaint = OS.paintClock;
+  if(typeof origPaint === 'function'){
+    OS.paintClock = function(){ const r = origPaint.apply(this, arguments); setTimeout(refresh, 0); return r; };
+  }
+  if(OS.v6 && typeof OS.v6.onLang === 'function'){ try{ OS.v6.onLang(refresh); }catch(e){} }
+  else { setInterval(paintDate, 4000); }
+})();
+
 /* ============ 9. an app can never open blank or crash silently ============ */
 (function appSafetyNet(){
   const navBar = NOVA.navBar;
