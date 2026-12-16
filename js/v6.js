@@ -2870,7 +2870,8 @@ function start(){
     if(!document.getElementById('storeCss')){
       const st = document.createElement('style'); st.id = 'storeCss';
       st.textContent = [
-        '.st__chips{display:flex;gap:7px;overflow-x:auto;padding:10px 12px 4px}',
+        '.st__chips{display:flex;gap:7px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none;-ms-overflow-style:none}',
+        '.st__chips::-webkit-scrollbar{display:none;height:0}',
         '.st__chip{padding:7px 13px;border-radius:16px;background:var(--fill);font-size:12.5px;color:var(--ink);white-space:nowrap;flex:0 0 auto}',
         '.st__chip.is-on{background:#0a84ff;color:#fff;font-weight:600}',
         '.st__head{padding:14px 16px 6px;font-size:12px;color:var(--ink2);letter-spacing:.02em}',
