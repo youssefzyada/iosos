@@ -2373,6 +2373,42 @@ function start(){
   const MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L21 21"/></svg>';
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const strip = h => String(h || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const cleanTxt = t => String(t || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\*\*/g, '').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim();
+  const realUrl = u => {
+    try{
+      const p2 = new URL(u);
+      if(/(^|\.)duckduckgo\.com$/.test(p2.hostname)){
+        const t = p2.searchParams.get('uddg');
+        return t ? decodeURIComponent(t) : '';
+      }
+      return u;
+    }catch(e){ return ''; }
+  };
+  const hostOf = u => { try{ return new URL(u).hostname.replace(/^www\./, ''); }catch(e){ return ''; } };
+  async function webResults(q){
+    const out = [];
+    try{
+      const r = await fetch('https://r.jina.ai/https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q));
+      if(!r.ok) return out;
+      const txt = await r.text();
+      const lines = txt.split('\n');
+      for(let i = 0; i < lines.length && out.length < 12; i++){
+        const m = lines[i].match(/^##\s+\[(.+?)\]\((https?:\/\/[^)]+)\)\s*$/);
+        if(!m) continue;
+        const title = cleanTxt(m[1]);
+        const url = realUrl(m[2]);
+        if(!title || !url) continue;
+        let snip = '';
+        for(let j = i + 1; j < Math.min(i + 7, lines.length); j++){
+          const sm = lines[j].match(/^\[(.+?)\]\((https?:\/\/[^)]+)\)\s*$/);
+          if(sm && sm[1].indexOf('![') !== 0){ snip = cleanTxt(sm[1]).slice(0, 190); break; }
+        }
+        if(out.some(o => o.url === url)) continue;
+        out.push({ title, url, snippet: snip, source: hostOf(url) });
+      }
+    }catch(e){}
+    return out;
+  }
   const looksUrl = t => /^https?:\/\//i.test(t) || (!/\s/.test(t) && /^[^\s@]+\.[a-z]{2,}(\/\S*)?$/i.test(t));
   const asUrl = t => /^https?:\/\//i.test(t) ? t : 'https://' + t;
 
@@ -2383,7 +2419,7 @@ function start(){
 
   async function search(q){
     const lang = (function(){ try{ return OS.v6.lang() === 'en' ? 'en' : 'ar'; }catch(e){ return 'en'; } })();
-    const out = { q, results: [], answer: null, error: null };
+    const out = { q, results: [], answer: null, web: [], error: null };
     try{
       const ddg = await fetch('https://api.duckduckgo.com/?q=' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1');
       if(ddg.ok){
@@ -2411,6 +2447,7 @@ function start(){
         });
       }
     }catch(e){ out.error = 'wiki'; }
+    try{ out.web = await webResults(q); }catch(e){}
     return out;
   }
 
@@ -2441,23 +2478,35 @@ function start(){
 
     const render = (res) => {
       let html = '';
+      if(res.web && res.web.length){
+        html += '<div class="listhead">' + T('مواقع', 'Websites') + ' · ' + res.web.length + '</div><div class="list">' +
+          res.web.map((r, i) => '<div class="row row--tap" data-w="' + i + '" style="display:block;padding:12px">' +
+            '<div style="font-size:14.5px;font-weight:600;color:#0a84ff;line-height:1.4">' + esc(r.title) + '</div>' +
+            '<div style="font-size:11.5px;opacity:.55;margin-top:2px">' + esc(r.source) + '</div>' +
+            (r.snippet ? '<div style="font-size:12.5px;opacity:.72;line-height:1.5;margin-top:4px">' + esc(r.snippet) + '</div>' : '') +
+            '</div>').join('') + '</div>';
+      }
       if(res.answer){
         html += '<div class="list" style="margin-bottom:12px"><div class="row" style="display:block;padding:12px">' +
           '<div style="font-size:12px;opacity:.6;margin-bottom:4px">' + esc(res.answer.source) + '</div>' +
           '<div style="font-size:14.5px;line-height:1.55">' + esc(res.answer.text) + '</div></div></div>';
       }
       if(res.results.length){
-        html += '<div class="listhead">' + T('نتايج', 'Results') + ' · ' + res.results.length + '</div><div class="list">' +
+        html += '<div class="listhead">' + T('ويكيبيديا', 'Wikipedia') + ' · ' + res.results.length + '</div><div class="list">' +
           res.results.map((r, i) => '<div class="row row--tap" data-i="' + i + '" style="display:block;padding:12px">' +
             '<div style="font-size:15px;font-weight:600;color:#0a84ff">' + esc(r.title) + '</div>' +
             '<div style="font-size:12.5px;opacity:.72;line-height:1.5;margin-top:3px">' + esc(r.snippet) + '</div>' +
             '<div style="font-size:11px;opacity:.45;margin-top:4px">' + esc(r.source) + '</div></div>').join('') + '</div>';
       } else if(!res.answer){
-        html += '<div style="margin-top:20px;text-align:center;opacity:.6;font-size:13px">' + T('مفيش نتايج للبحث ده.', 'No results for that search.') + '</div>';
+        html += '<div style="margin-top:20px;text-align:center;opacity:.6;font-size:13px">' + T('مفيش نتايج للبحث ده. جرّب كلمة تانية.', 'No results for that search. Try another word.') + '</div>';
       }
       html += '<div style="padding:16px 0 8px"><button id="nvGoogle" style="width:100%;padding:13px;border-radius:12px;background:var(--card);font-weight:600;font-size:14.5px">' +
         T('افتح في جوجل', 'Open in Google') + '</button></div>';
       out.innerHTML = html;
+      out.querySelectorAll('[data-w]').forEach(el => el.addEventListener('click', () => {
+        const r = (res.web || [])[+el.dataset.w];
+        if(r) openExternal(r.url);
+      }));
       out.querySelectorAll('[data-i]').forEach(el => el.addEventListener('click', () => {
         const r = res.results[+el.dataset.i];
         if(r) openExternal(r.url);
@@ -2729,6 +2778,172 @@ function start(){
     const plus = q('#sfPlus'); if(plus) plus.addEventListener('click', newTab);
 
     paintAll();
+  };
+})();
+
+
+/* ============ 8j. Nova Store: a big, real catalogue (web apps that open the real site) ============ */
+(function bigStore(){
+  const ST = window.NOVA && window.NOVA.STORE;
+  if(!ST) return;
+  const T = (ar, en) => { try{ return OS.v6.lang() === 'en' ? en : ar; }catch(e){ return ar; } };
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const CATS = [['all','الكل','All'],['fun','ترفيه','Fun'],['news','أخبار','News'],['edu','تعليم','Edu'],['work','شغل','Work'],['shop','تسوق','Shop'],['sport','رياضة','Sport'],['travel','سفر','Travel'],['social','تواصل','Social'],['tool','أدوات','Tools']];
+  const W = (id, name, ar, url, g1, g2, icon, cat) => ({id, kind:'web', name, ar, url, g1, g2, icon, cat, site:name});
+  const ITEMS = [
+    W('w-netflix','Netflix','أفلام ومسلسلات','https://www.netflix.com/','#e50914','#8b0000','youtube','fun'),
+    W('w-shahid','Shahid','مسلسلات عربية','https://shahid.mbc.net/','#00c2ff','#0066cc','youtube','fun'),
+    W('w-disney','Disney+','أفلام ديزني','https://www.disneyplus.com/','#1a3fa8','#0a1c5c','youtube','fun'),
+    W('w-twitch','Twitch','بث مباشر','https://www.twitch.tv/','#9146ff','#5b21b6','youtube','fun'),
+    W('w-spotify','Spotify','موسيقى','https://open.spotify.com/','#1db954','#0b7a34','music','fun'),
+    W('w-anghami','Anghami','موسيقى عربية','https://www.anghami.com/','#8b3dff','#4b1e8f','music','fun'),
+    W('w-soundcloud','SoundCloud','موسيقى من الناس','https://soundcloud.com/','#ff7700','#c24e00','music','fun'),
+    W('w-imdb','IMDb','تقييمات الأفلام','https://www.imdb.com/','#f5c518','#b58900','stocks','fun'),
+    W('w-news-bbc','BBC عربي','أخبار','https://www.bbc.com/arabic','#bb1919','#7a0f0f','notes','news'),
+    W('w-news-jazeera','الجزيرة','أخبار','https://www.aljazeera.net/','#f0b429','#b07c00','notes','news'),
+    W('w-news-youm7','اليوم السابع','أخبار مصر','https://www.youm7.com/','#e2001a','#8f0010','notes','news'),
+    W('w-news-masrawy','مصراوي','أخبار مصر','https://www.masrawy.com/','#0a84ff','#0055b3','notes','news'),
+    W('w-news-cnn','CNN عربي','أخبار','https://arabic.cnn.com/','#cc0000','#7a0000','notes','news'),
+    W('w-news-reuters','Reuters','أخبار العالم','https://www.reuters.com/','#ff8000','#b35900','notes','news'),
+    W('w-news-sky','سكاي نيوز عربية','أخبار','https://www.skynewsarabia.com/','#0a3d91','#062a66','notes','news'),
+    W('w-news-hn','Hacker News','أخبار التقنية','https://news.ycombinator.com/','#ff6600','#a33f00','stocks','news'),
+    W('w-khan','Khan Academy','تعليم مجاني','https://ar.khanacademy.org/','#14bf96','#0a7d61','books','edu'),
+    W('w-coursera','Coursera','كورسات','https://www.coursera.org/','#0056d2','#003a8c','books','edu'),
+    W('w-edraak','Edraak','كورسات عربية','https://www.edraak.org/','#e63946','#9b1f2b','books','edu'),
+    W('w-nafham','Nafham','شرح المناهج','https://www.nafham.com/','#00a8e8','#00699a','books','edu'),
+    W('w-duolingo','Duolingo','تعلّم لغات','https://www.duolingo.com/','#58cc02','#3a8a00','books','edu'),
+    W('w-quizlet','Quizlet','مراجعة واختبارات','https://quizlet.com/','#4255ff','#26339c','books','edu'),
+    W('w-scholar','Google Scholar','بحث علمي','https://scholar.google.com/','#4285f4','#1a5bbf','google','edu'),
+    W('w-wolfram','Wolfram Alpha','حساب ورياضيات','https://www.wolframalpha.com/','#dd1100','#8f0b00','calculator','edu'),
+    W('w-slack','Slack','شغل وفريق','https://slack.com/','#4a154b','#2b0c2c','messages','work'),
+    W('w-notion','Notion','ملاحظات وتنظيم','https://www.notion.so/','#2f2f2f','#000000','notes','work'),
+    W('w-trello','Trello','مهام ومشاريع','https://trello.com/','#0079bf','#004a75','notes','work'),
+    W('w-drive','Google Drive','ملفات سحابية','https://drive.google.com/','#1fa463','#0d6b3f','files','work'),
+    W('w-dropbox','Dropbox','ملفات سحابية','https://www.dropbox.com/','#0061ff','#003a99','files','work'),
+    W('w-figma','Figma','تصميم واجهات','https://www.figma.com/','#a259ff','#6b21c9','paint','work'),
+    W('w-canva','Canva','تصميم سريع','https://www.canva.com/','#00c4cc','#007a80','paint','work'),
+    W('w-zoom','Zoom','اجتماعات','https://zoom.us/','#2d8cff','#0b5bb5','clock','work'),
+    W('w-teams','Teams','اجتماعات وشغل','https://teams.microsoft.com/','#4b53bc','#2b3080','clock','work'),
+    W('w-linkedin','LinkedIn','شغل وكارير','https://www.linkedin.com/','#0a66c2','#06417a','stocks','work'),
+    W('w-amazon','Amazon','تسوق','https://www.amazon.com/','#ff9900','#b36b00','store','shop'),
+    W('w-noon','Noon','تسوق مصر والخليج','https://www.noon.com/','#feee00','#c9bc00','store','shop'),
+    W('w-jumia','Jumia','تسوق مصر','https://www.jumia.com.eg/','#f68b1e','#b36200','store','shop'),
+    W('w-aliexpress','AliExpress','تسوق رخيص','https://www.aliexpress.com/','#ff4747','#b32b2b','store','shop'),
+    W('w-ebay','eBay','مزادات','https://www.ebay.com/','#e53238','#a02025','store','shop'),
+    W('w-olx','OLX','بيع وشراء محلي','https://www.olx.com.eg/','#002f34','#001a1d','store','shop'),
+    W('w-shein','SHEIN','هدوم','https://www.shein.com/','#000000','#333333','store','shop'),
+    W('w-ikea','IKEA','أثاث','https://www.ikea.com/eg/','#0058a3','#003a6b','store','shop'),
+    W('w-espn','ESPN','رياضة عالمية','https://www.espn.com/','#cc0000','#7a0000','stocks','sport'),
+    W('w-yallakora','Yalla Kora','كورة عربية','https://www.yallakora.com/','#00a651','#006b34','stocks','sport'),
+    W('w-filgoal','FilGoal','كورة مصرية','https://www.filgoal.com/','#e30613','#8f040c','stocks','sport'),
+    W('w-pl','Premier League','الدوري الإنجليزي','https://www.premierleague.com/','#3d195b','#1f0c2e','stocks','sport'),
+    W('w-booking','Booking.com','حجز فنادق','https://www.booking.com/','#003580','#001f4d','maps','travel'),
+    W('w-airbnb','Airbnb','إيجار شقق','https://www.airbnb.com/','#ff5a5f','#b32f33','maps','travel'),
+    W('w-uber','Uber','مشاوير','https://www.uber.com/','#000000','#2b2b2b','maps','travel'),
+    W('w-careem','Careem','مشاوير في مصر','https://www.careem.com/','#3ed35b','#1f8f34','maps','travel'),
+    W('w-tripadvisor','Tripadvisor','تقييمات السفر','https://www.tripadvisor.com/','#34e0a1','#1f9c6f','maps','travel'),
+    W('w-osm','OpenStreetMap','خرايط مفتوحة','https://www.openstreetmap.org/','#8ed8a0','#2fb8a0','pin','travel'),
+    W('w-telegram','Telegram','ماسنجر','https://web.telegram.org/','#2aabee','#156fa0','messages','social'),
+    W('w-instagram','Instagram','صور وفيديو','https://www.instagram.com/','#e1306c','#9c1f4a','camera','social'),
+    W('w-facebook','Facebook','تواصل','https://www.facebook.com/','#1877f2','#0b4aa8','messages','social'),
+    W('w-reddit','Reddit','مجتمعات','https://www.reddit.com/','#ff4500','#a32c00','messages','social'),
+    W('w-discord','Discord','شات للجيمرز','https://discord.com/','#5865f2','#3740a8','messages','social'),
+    W('w-pinterest','Pinterest','أفكار وصور','https://www.pinterest.com/','#e60023','#990018','camera','social'),
+    W('w-threads','Threads','تواصل','https://www.threads.net/','#000000','#333333','messages','social'),
+    W('w-snapchat','Snapchat','سنابات','https://www.snapchat.com/','#fffc00','#c9c700','tiktok','social'),
+    W('w-chatgpt','ChatGPT','ذكاء اصطناعي','https://chatgpt.com/','#10a37f','#0a6b52','google','tool'),
+    W('w-translate','Google Translate','ترجمة','https://translate.google.com/','#4285f4','#1a5bbf','google','tool'),
+    W('w-deepl','DeepL','ترجمة','https://www.deepl.com/','#0f2b46','#061523','google','tool'),
+    W('w-outlook','Outlook','بريد','https://outlook.live.com/','#0078d4','#004a85','mail','tool'),
+    W('w-weather','Weather.com','طقس','https://weather.com/','#4fb4ff','#0b5ed7','weather','tool'),
+    W('w-speedtest','Speedtest','سرعة النت','https://www.speedtest.net/','#141526','#000000','timer','tool'),
+    W('w-webmd','WebMD','معلومات صحية','https://www.webmd.com/','#1f7ad4','#0f4a85','health','tool'),
+    W('w-vezeeta','Vezeeta','دكاترة وحجز','https://www.vezeeta.com/','#00b39f','#00786b','health','tool')
+  ];
+  ITEMS.forEach(it => {
+    if(!ST.some(x => x && x.id === it.id)) ST.push(it);
+    if(window.appById(it.id)) return;
+    try{ NOVA.ALL_APPS.push({id:it.id, name:it.name, ar:it.ar, g1:it.g1, g2:it.g2, icon:it.icon, web:it.url, site:it.site, store:true, glyph:'#fff'}); }catch(e){}
+  });
+
+  try{
+    if(!document.getElementById('storeCss')){
+      const st = document.createElement('style'); st.id = 'storeCss';
+      st.textContent = [
+        '.st__chips{display:flex;gap:7px;overflow-x:auto;padding:10px 12px 4px}',
+        '.st__chip{padding:7px 13px;border-radius:16px;background:var(--fill);font-size:12.5px;color:var(--ink);white-space:nowrap;flex:0 0 auto}',
+        '.st__chip.is-on{background:#0a84ff;color:#fff;font-weight:600}',
+        '.st__head{padding:14px 16px 6px;font-size:12px;color:var(--ink2);letter-spacing:.02em}',
+        '.st__rating{font-size:11px;color:var(--ink2);margin-top:3px;display:flex;gap:8px;align-items:center}',
+        '.st__stars{color:#ff9f0a;letter-spacing:1px}'
+      ].join('');
+      document.head.appendChild(st);
+    }
+  }catch(e){}
+
+  const meta = it => {
+    let h = 0; const id = it.id;
+    for(let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973;
+    const rating = (4.1 + (h % 9) / 10).toFixed(1);
+    const size = (12 + (h % 180));
+    const dl = ['1.2', '3.4', '7.8', '12', '24', '48', '76', '120', '250', '500'][h % 10];
+    return {rating, size, dl};
+  };
+
+  IMPL.store = function(host){
+    let filter = '', cat = 'all';
+    const installed = id => { try{ return OS.installed(id); }catch(e){ return false; } };
+    function render(){
+      const q = filter.toLowerCase();
+      const list = ST.filter(it => it && it.kind === 'web' && (!q || it.name.toLowerCase().indexOf(q) > -1 || (it.ar || '').indexOf(q) > -1) && (cat === 'all' || it.cat === cat));
+      const groups = {};
+      list.forEach(it => { const c = it.cat || 'tool'; (groups[c] = groups[c] || []).push(it); });
+      const card = it => {
+        const m = meta(it), on = installed(it.id);
+        return '<div class="store__card"><div class="store__ico" style="--g1:' + it.g1 + ';--g2:' + it.g2 + '">' + window.iconArt(it) + '</div>' +
+          '<div class="store__meta"><b>' + esc(it.name) + '</b><span>' + esc(it.ar) + '</span>' +
+          '<div class="st__rating"><span class="st__stars">★</span>' + m.rating + '<span>·</span>' + m.dl + ' مليون<span>·</span>' + m.size + ' م.ب</div>' +
+          '<div class="store__prog" data-prog="' + it.id + '" style="display:none"><i></i></div></div>' +
+          '<button class="store__btn ' + (on ? 'is-open' : '') + '" data-get="' + it.id + '">' + (on ? T('فتح', 'Open') : T('تحميل', 'Get')) + '</button></div>';
+      };
+      const body = (cat === 'all' && !q)
+        ? CATS.filter(c => c[0] !== 'all').map(c => (groups[c[0]] ? '<div class="st__head">' + T(c[1], c[2]) + ' · ' + groups[c[0]].length + '</div><div class="list">' + groups[c[0]].map(card).join('') + '</div>' : '')).join('')
+        : '<div class="list">' + list.map(card).join('') + '</div>';
+      host.innerHTML = '<div class="app store">' + NOVA.navBar('Nova Store', {big:true}) +
+        '<div class="app__body"><div class="store__hero"><b>' + T('متجر NOVA', 'Nova Store') + '</b>' +
+        '<p>' + T('٦٩ تطبيق — كل واحد بيفتح موقعه الحقيقي في تاب جديد.', '69 apps — each one opens its real site in a new tab.') + '</p></div>' +
+        '<div class="store__search"><svg viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 015.9 12.1l4.3 4.3-1.6 1.6-4.3-4.3A7.5 7.5 0 1110.5 3zm0 2.2a5.3 5.3 0 100 10.6 5.3 5.3 0 000-10.6z"/></svg>' +
+        '<input id="storeQ" placeholder="' + T('دوّر على تطبيق', 'Search apps') + '" value="' + esc(filter) + '"></div>' +
+        '<div class="st__chips">' + CATS.map(c => '<button class="st__chip' + (cat === c[0] ? ' is-on' : '') + '" data-cat="' + c[0] + '">' + T(c[1], c[2]) + '</button>').join('') + '</div>' +
+        (list.length ? body : '<div class="list" style="margin-top:10px"><div class="row"><div class="row__label">' + T('مفيش نتايج', 'No results') + '</div></div></div>') +
+        '<div class="settings-note">' + T('التطبيقات بتتسطّب جوه NOVA، ولما تفتحها بتفتح الموقع الحقيقي في تاب جديد.', 'Apps install inside NOVA; opening one launches the real site in a new tab.') + '</div></div></div>';
+
+      const qi = host.querySelector('#storeQ');
+      qi.addEventListener('input', e => { filter = e.target.value; render(); try{ const n = host.querySelector('#storeQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }catch(err){} });
+      host.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { cat = b.dataset.cat; render(); }));
+      host.querySelectorAll('[data-get]').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.get, it = ST.find(x => x && x.id === id);
+        if(!it) return;
+        if(installed(id)){ OS.openExternal(window.appById(id), {url: it.url, label: it.name}); return; }
+        const bar = host.querySelector('[data-prog="' + id + '"]');
+        const fill = bar ? bar.querySelector('i') : null;
+        if(bar) bar.style.display = 'block';
+        b.textContent = '...';
+        let p = 0;
+        const iv = setInterval(() => {
+          p += 12 + Math.random() * 20;
+          if(fill) fill.style.width = Math.min(100, p) + '%';
+          if(p >= 100){
+            clearInterval(iv);
+            try{ OS.install(id); }catch(e){}
+            if(bar) bar.style.display = 'none';
+            b.textContent = T('فتح', 'Open'); b.classList.add('is-open');
+            try{ OS.notify({appId:'store', app:'Nova Store', title: it.name + T(' اتسطّب', ' installed'), body: T('هتلاقيه على الشاشة الرئيسية.', 'It is on your home screen.')}); }catch(e){}
+          }
+        }, 180);
+      }));
+    }
+    render();
   };
 })();
 
